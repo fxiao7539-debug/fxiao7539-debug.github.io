@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>肖峰作品集 — 视觉传达设计</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700;900&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#fcfcfa; --surface:#ffffff; --surface2:#f3f3ef;
+  --ink:#1c221e; --muted:#6b736d; --line:#e6e6e0;
+  --green:#2e5a3e; --green-light:#e8efe9; --gold:#c9a227; --brown:#6b4226;
+  --orange:#e86a2c; --teagreen:#4e7a3a; --yellow:#f2c14e;
+  --radius:18px;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#121613; --surface:#1a1f1b; --surface2:#222824; --ink:#eceee9; --muted:#9aa39c; --line:#2e352f; --green-light:#24352a; }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans SC",system-ui,-apple-system,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+/* header */
+.top{padding:44px 0 28px;border-bottom:1px solid var(--line)}
+.top-row{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;flex-wrap:wrap}
+.name{font-family:"Noto Serif SC",serif;font-size:52px;line-height:1;font-weight:900;letter-spacing:.02em;margin:0}
+.name-en{font-size:13px;letter-spacing:.28em;text-transform:uppercase;color:var(--muted);margin-top:10px;font-weight:500}
+.role{margin-top:18px;font-size:17px;max-width:560px;color:var(--ink)}
+.role b{color:var(--green)}
+.meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.pill{font-size:13px;padding:7px 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--muted)}
+.stats{display:flex;gap:28px;margin-top:28px;flex-wrap:wrap}
+.stat b{display:block;font-family:"Noto Serif SC",serif;font-size:28px;line-height:1}
+.stat span{font-size:13px;color:var(--muted)}
+/* filters */
+.filters{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 92%, transparent);backdrop-filter:blur(10px);padding:14px 0;border-bottom:1px solid var(--line)}
+.filters-inner{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.filters-inner::-webkit-scrollbar{display:none}
+.fbtn{flex:0 0 auto;min-height:40px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:14px;font-weight:500;cursor:pointer;color:var(--muted)}
+.fbtn.active{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+/* sections */
+section{padding:34px 0 8px}
+.sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin-bottom:18px}
+.sec-head h2{font-family:"Noto Serif SC",serif;font-size:26px;margin:0;font-weight:700}
+.sec-head p{margin:0;color:var(--muted);font-size:14px;text-align:right}
+/* featured cards */
+.featured{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:760px){.featured{grid-template-columns:1fr}.name{font-size:42px}.sec-head p{display:none}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column}
+.visual{height:210px;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.visual-dali{background:#2e5a3e;color:#f5f0e6}
+.visual-haha{background:#f7f3e8;color:#2b2b2b}
+@media(prefers-color-scheme:dark){.visual-haha{background:#e9e2cf}}
+.visual-label{position:absolute;left:16px;top:14px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;opacity:.75;font-weight:700}
+.visual-badge{position:absolute;right:14px;top:12px;font-size:12px;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.25);color:#fff}
+.visual-haha .visual-badge{background:#fff;border-color:#e5ddc8;color:#6b5a1f}
+.card-body{padding:20px 20px 18px;display:flex;flex-direction:column;gap:10px;flex:1}
+.card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.card h3{margin:0;font-family:"Noto Serif SC",serif;font-size:22px;line-height:1.2}
+.type{font-size:12px;font-weight:700;letter-spacing:.06em;padding:5px 9px;border-radius:999px;background:var(--green-light);color:var(--green);white-space:nowrap}
+@media(prefers-color-scheme:dark){.type{color:#a8c5b0}}
+.desc{margin:0;font-size:15px;color:var(--ink)}
+.sub{margin:0;font-size:13.5px;color:var(--muted)}
+.swatches{display:flex;gap:6px;flex-wrap:wrap;margin-top:2px}
+.swatch{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:4px 8px 4px 4px;background:var(--surface)}
+.dot{width:18px;height:18px;border-radius:50%;border:1px solid rgba(0,0,0,.08);flex:0 0 auto}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:6px}
+.tag{font-size:12px;padding:5px 9px;border-radius:6px;background:var(--surface2);color:var(--muted)}
+/* grid */
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media(max-width:900px){.grid{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.grid{grid-template-columns:1fr}}
+.mini-visual{height:148px;display:flex;align-items:center;justify-content:center;position:relative}
+.mini-visual span{position:absolute;left:14px;top:12px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;opacity:.7;font-weight:700}
+.status{position:absolute;right:12px;top:10px;font-size:12px;padding:4px 9px;border-radius:999px;font-weight:700}
+.status-doing{background:#fff3c4;color:#7a5a00;border:1px solid #e8d48a}
+.status-done{background:rgba(255,255,255,.2);color:#fff;border:1px solid rgba(255,255,255,.3)}
+/* list for IP */
+.list{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:700px){.list{grid-template-columns:1fr}}
+.list-item{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px}
+.list-item h4{margin:0 0 6px;font-size:16px}
+.list-item p{margin:0;font-size:14px;color:var(--muted)}
+.list-item .k{font-size:12px;color:var(--green);font-weight:700;letter-spacing:.05em;margin-bottom:6px}
+/* contact */
+.contact{margin:36px 0 44px;background:var(--ink);color:var(--bg);border-radius:20px;padding:28px 24px;display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap}
+.contact h3{margin:0;font-family:"Noto Serif SC",serif;font-size:22px}
+.contact p{margin:6px 0 0;opacity:.75;font-size:14px;max-width:520px}
+.cta{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:999px;background:var(--gold);color:#1c1a08;font-weight:700;font-size:15px;text-decoration:none;white-space:nowrap}
+footer{padding:0 0 32px;color:var(--muted);font-size:13px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.hidden{display:none !important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="top-row">
+      <div>
+        <h1 class="name">肖峰</h1>
+        <div class="name-en">Xiao Feng · Visual Communication Design</div>
+        <p class="role">视觉传达设计专业在读，专注<b>品牌与包装设计</b>。擅长从商标、标准色到完整包装系统的落地，也做 LOGO 征集投稿与海报广告。</p>
+        <div class="meta">
+          <span class="pill">视觉传达设计 242 班</span>
+          <span class="pill">品牌 / 包装 / LOGO / 海报</span>
+          <span class="pill">可承接海报与 LOGO 设计</span>
+        </div>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat"><b>2 套</b><span>完整茶叶包装系统</span></div>
+      <div class="stat"><b>3 个</b><span>LOGO 征集投稿作品</span></div>
+      <div class="stat"><b>10 类</b><span>包装单品 · 含刀版结构</span></div>
+      <div class="stat"><b>进行中</b><span>山野果园智能包装</span></div>
+    </div>
+  </header>
+
+  <nav class="filters" aria-label="作品分类">
+    <div class="filters-inner">
+      <button class="fbtn active" data-filter="all">全部作品</button>
+      <button class="fbtn" data-filter="pack">包装设计</button>
+      <button class="fbtn" data-filter="logo">LOGO 设计</button>
+      <button class="fbtn" data-filter="ip">IP 与海报</button>
+    </div>
+  </nav>
+
+  <!-- 包装：两套完整系统 -->
+  <section data-group="pack">
+    <div class="sec-head"><h2>包装设计 · 完整品牌系统</h2><p>商标 + 标准色 + 5 类包装 · 含刀版图</p></div>
+    <div class="featured">
+      <!-- 大丽 -->
+      <article class="card" data-cat="pack">
+        <div class="visual visual-dali">
+          <span class="visual-label">Dali Tea · Yunnan Pu'er</span><span class="visual-badge">课程作业 · 已完成</span>
+          <!-- 商标示意：圆形印章 + 山峰 -->
+          <svg width="132" height="132" viewBox="0 0 132 132" fill="none" aria-label="大丽茶叶商标示意">
+            <circle cx="66" cy="66" r="58" stroke="#C9A227" stroke-width="2"/><circle cx="66" cy="66" r="50" stroke="#C9A227" stroke-width="1" opacity=".7"/>
+            <path d="M28 78 L48 48 L60 66 L72 42 L104 78 Z" fill="#F5F0E6" opacity=".95"/>
+            <path d="M52 88 Q66 94 80 88" stroke="#C9A227" stroke-width="2.5" stroke-linecap="round"/>
+            <circle cx="66" cy="30" r="3" fill="#C9A227"/>
+          </svg>
+        </div>
+        <div class="card-body">
+          <div class="card-top"><h3>大丽茶叶</h3><span class="type">包装设计</span></div>
+          <p class="desc">云南古树普洱品牌包装——沉稳东方感的印章式商标，配一套可直接打样的完整包装系统。</p>
+          <p class="sub">商标为圆形印章徽章：苍山三层山峰 + 鎏金茶叶 + 一弯茶汤，字标「大丽茶叶」宋体，英文 DALI TEA · YUNNAN PU'ER。</p>
+          <div class="swatches" aria-label="大丽茶叶标准色">
+            <span class="swatch"><span class="dot" style="background:#2E5A3E"></span>苍山绿 #2E5A3E</span>
+            <span class="swatch"><span class="dot" style="background:#6B4226"></span>普洱棕 #6B4226</span>
+            <span class="swatch"><span class="dot" style="background:#C9A227"></span>鎏金 #C9A227</span>
+            <span class="swatch"><span class="dot" style="background:#F5F0E6"></span>米白 #F5F0E6</span>
+            <span class="swatch"><span class="dot" style="background:#2B2B2B"></span>墨色 #2B2B2B</span>
+          </div>
+          <div class="tags"><span class="tag">自立袋</span><span class="tag">盒装</span><span class="tag">罐装</span><span class="tag">礼盒装 · 天地盖 357g 茶饼</span><span class="tag">礼盒袋</span></div>
+        </div>
+      </article>
+
+      <!-- 哈哈茶 -->
+      <article class="card" data-cat="pack">
+        <div class="visual visual-haha">
+          <span class="visual-label" style="color:#8a7a3a">Haha Tea · Jasmine Tea</span><span class="visual-badge">课程作业 · 已完成</span>
+          <svg width="132" height="132" viewBox="0 0 132 132" fill="none" aria-label="哈哈茶商标示意">
+            <path d="M32 52 h68 l-6 48 a8 8 0 0 1 -8 7 H46 a8 8 0 0 1 -8 -7 Z" fill="#4E7A3A"/>
+            <path d="M94 60 q16 2 12 16 q-3 12 -18 10" stroke="#4E7A3A" stroke-width="5" fill="none" stroke-linecap="round"/>
+            <path d="M48 74 q6 -6 12 0 M72 74 q6 -6 12 0" stroke="#F7F3E8" stroke-width="3" stroke-linecap="round" fill="none"/>
+            <path d="M54 86 q12 10 24 0" stroke="#F7F3E8" stroke-width="3" stroke-linecap="round" fill="none"/>
+            <circle cx="46" cy="82" r="5" fill="#E86A2C" opacity=".9"/><circle cx="86" cy="82" r="5" fill="#E86A2C" opacity=".9"/>
+            <path d="M52 38 q4 -8 0 -14 M66 38 q4 -8 0 -14 M80 38 q4 -8 0 -14" stroke="#E86A2C" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+          </svg>
+        </div>
+        <div class="card-body">
+          <div class="card-top"><h3>哈哈！茶</h3><span class="type">包装设计</span></div>
+          <p class="desc">茉莉花茶年轻化包装——会笑的茶杯商标，把喝茶的轻松感直接做进品牌符号里。</p>
+          <p class="sub">商标为带笑意的茶杯：弯弯笑眼 + 大微笑 + 橙色腮红，杯口即微笑、茶气弯成笑纹，点缀白色五瓣茉莉花；字标圆润粗体，英文 HAHA TEA · JASMINE TEA。</p>
+          <div class="swatches" aria-label="哈哈茶标准色">
+            <span class="swatch"><span class="dot" style="background:#4E7A3A"></span>茶绿 #4E7A3A</span>
+            <span class="swatch"><span class="dot" style="background:#E86A2C"></span>活力橙 #E86A2C</span>
+            <span class="swatch"><span class="dot" style="background:#F2C14E"></span>阳光黄 #F2C14E</span>
+            <span class="swatch"><span class="dot" style="background:#F7F3E8"></span>米白 #F7F3E8</span>
+            <span class="swatch"><span class="dot" style="background:#2B2B2B"></span>墨色 #2B2B2B</span>
+          </div>
+          <div class="tags"><span class="tag">自立袋</span><span class="tag">盒装</span><span class="tag">罐装</span><span class="tag">礼盒装 · 含抽屉式</span><span class="tag">礼盒袋</span></div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- LOGO -->
+  <section data-group="logo">
+    <div class="sec-head"><h2>LOGO 设计 · 征集投稿</h2><p>均为真实投稿作品</p></div>
+    <div class="grid">
+      <article class="card" data-cat="logo">
+        <div class="mini-visual" style="background:#23343a;color:#f2e8d5">
+          <span>Chishui River Valley</span>
+          <svg width="84" height="84" viewBox="0 0 84 84" fill="none" aria-label="赤水河谷标志示意"><rect x="14" y="14" width="56" height="56" rx="6" transform="rotate(45 42 42)" stroke="#C9A227" stroke-width="1.5"/><path d="M22 50 Q42 28 62 50 Q42 62 22 50Z" fill="#8B1E2D" opacity=".95"/><circle cx="42" cy="26" r="4" fill="#C9A227"/></svg>
+        </div>
+        <div class="card-body">
+          <div class="card-top"><h3 style="font-size:19px">赤水河谷</h3><span class="type">LOGO 设计</span></div>
+          <p class="desc">「中国酱香」区域品牌标识——黛青双峰成菱、深红河水成 S、金色高粱点睛。</p>
+          <p class="sub">A 方案「河谷红流」，已完成矢量稿并正式投稿。</p>
+        </div>
+      </article>
+
+      <article class="card" data-cat="logo">
+        <div class="mini-visual" style="background:#7a1f1f;color:#f7e9c8">
+          <span>Youbu Morning Tea</span>
+          <svg width="84" height="84" viewBox="0 0 84 84" fill="none" aria-label="游埠早茶标志示意"><circle cx="42" cy="42" r="30" stroke="#C9A227" stroke-width="2"/><circle cx="42" cy="42" r="25" stroke="#C9A227" stroke-width="1" opacity=".7"/><path d="M22 54 Q42 38 62 54" stroke="#F7E9C8" stroke-width="2.5" fill="none"/><path d="M30 46 q12 -14 24 0" stroke="#C9A227" stroke-width="2" fill="none"/><circle cx="42" cy="28" r="4" fill="#F2C14E"/></svg>
+        </div>
+        <div class="card-body">
+          <div class="card-top"><h3 style="font-size:19px">游埠早茶</h3><span class="type">LOGO + 广告语</span></div>
+          <p class="desc">古镇早茶品牌标识——金圆印章里装下朝阳、石拱桥与一盏热茶。</p>
+          <p class="sub">广告语：「一盏早茶，千年游埠。」LOGO 与广告语组合投稿。</p>
+        </div>
+      </article>
+
+      <article class="card" data-cat="logo">
+        <div class="mini-visual" style="background:#1f3a4d;color:#e8eef2">
+          <span>Zangyuan Shannan</span>
+          <svg width="84" height="84" viewBox="0 0 84 84" fill="none" aria-label="藏源山南标志示意"><path d="M14 58 L34 28 L46 44 L56 32 L70 58 Z" fill="#E8EEF2" opacity=".95"/><path d="M14 64 Q28 58 42 64 T70 64" stroke="#C9A227" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>
+        </div>
+        <div class="card-body">
+          <div class="card-top"><h3 style="font-size:19px">藏源山南</h3><span class="type">LOGO 设计</span></div>
+          <p class="desc">山南市文化和旅游局品牌标识征集投稿作品。</p>
+          <p class="sub">围绕「藏源」地域文化主题进行标识设计与投稿。</p>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- 进行中 -->
+  <section data-group="pack">
+    <div class="sec-head"><h2>进行中项目</h2><p>课程持续项目</p></div>
+    <article class="card" data-cat="pack" style="flex-direction:row;flex-wrap:wrap">
+      <div class="mini-visual" style="background:#2e4634;color:#f0ead8;flex:1 1 260px;min-height:168px">
+        <span>Shanye Orchard · Smart Packaging</span><span class="status status-doing">进行中</span>
+        <svg width="110" height="84" viewBox="0 0 110 84" fill="none" aria-label="山野果园示意"><circle cx="38" cy="48" r="20" fill="#C0392B"/><circle cx="72" cy="48" r="20" fill="#5A7D3A"/><path d="M38 28 q2 -8 10 -10 M72 28 q2 -8 10 -10" stroke="#C9A227" stroke-width="2.5" fill="none" stroke-linecap="round"/><ellipse cx="50" cy="18" rx="8" ry="4" fill="#C9A227" transform="rotate(-20 50 18)"/></svg>
+      </div>
+      <div class="card-body" style="flex:2 1 320px">
+        <div class="card-top"><h3 style="font-size:20px">山野果园 — 苹果系列智能包装</h3><span class="type">包装设计 · 进行中</span></div>
+        <p class="desc">高级极简风的苹果系列包装，把溯源与温变提示做进天地盖礼盒结构里。</p>
+        <p class="sub">三款产品：红富士苹果（果实红）、青苹果（山林绿）、冰糖心苹果（麦穗金）；主色山林深绿 + 自然米白，另配一款礼品手提袋。初稿参考尺寸 300 × 220 × 120 mm（初稿，需打样验证）。</p>
+        <div class="tags"><span class="tag">溯源二维码</span><span class="tag">温变提示标</span><span class="tag">透气调控结构</span><span class="tag">防伪标识</span><span class="tag">环保信息标识</span><span class="tag">天地盖瓦楞礼盒</span></div>
+      </div>
+    </article>
+  </section>
+
+  <!-- IP 与海报 -->
+  <section data-group="ip">
+    <div class="sec-head"><h2>原创 IP 与海报广告</h2><p>角色 · 字体 · 系列广告</p></div>
+    <div class="list">
+      <div class="list-item" data-cat="ip"><div class="k">原创 IP</div><h4>「关系网」原创 IP</h4><p>含菲尔特、格鲁、诺德、格里奇等角色设定，含三视图、多套服装、动作与表情延展。</p></div>
+      <div class="list-item" data-cat="ip"><div class="k">原创 IP</div><h4>柚子宝 IP · 庐陵文化 Q 版国风精灵少女</h4><p>两组原创角色形象，涵盖角色海报、周边与展示版式设计。</p></div>
+      <div class="list-item" data-cat="ip"><div class="k">海报广告</div><h4>豪士面包系列广告</h4><p>三张系列广告设计，统一视觉语言下做单品卖点延展。</p></div>
+      <div class="list-item" data-cat="ip"><div class="k">海报广告</div><h4>流量卡宣传海报</h4><p>中国广电（28 元 350G）与中国联通（39 元 290G + 200 分钟）宣传海报设计。</p></div>
+      <div class="list-item" data-cat="ip"><div class="k">创意字体</div><h4>「墨痕」「破界」字体形式系列</h4><p>六座中国城市名称创意字体、黑白字体与字体标志探索。</p></div>
+      <div class="list-item" data-cat="ip"><div class="k">影视视觉</div><h4>《十三楼空响》悬疑故事视觉</h4><p>原创悬疑项目的人物设定海报、场景设定海报与电影概念海报，含横竖构图适配。</p></div>
+    </div>
+  </section>
+
+  <div class="contact">
+    <div>
+      <h3>需要海报或 LOGO 设计？</h3>
+      <p>闲鱼已上架海报设计服务，可直接下单咨询：单张海报、品牌 LOGO、包装视觉都可先聊需求再定方案。</p>
+    </div>
+    <a class="cta" href="https://www.goofish.com/item?id=1104379009373" target="_blank" rel="noopener">去闲鱼看海报设计商品 →</a>
+  </div>
+
+  <footer><span>肖峰 · 视觉传达设计 242 班</span><span>作品均为本人真实课程作业与投稿作品</span></footer>
+</div>
+<script>
+(function(){
+  var btns=document.querySelectorAll('.fbtn');
+  var sections=document.querySelectorAll('section[data-group]');
+  function apply(f){
+    // sections visibility by group, cards by cat
+    document.querySelectorAll('[data-cat]').forEach(function(el){
+      var show = f==='all' || el.getAttribute('data-cat')===f;
+      // list items are divs inside section ip; cards likewise
+      el.classList.toggle('hidden', !show);
+    });
+    sections.forEach(function(sec){
+      var g=sec.getAttribute('data-group');
+      // show section if filter matches its group, or all; also hide if all its data-cat children hidden
+      var visibleChildren = sec.querySelectorAll('[data-cat]:not(.hidden)').length;
+      // sections without data-cat children (shouldn't happen) keep visible on all
+      var showSec = (f==='all') || visibleChildren>0;
+      sec.classList.toggle('hidden', !showSec);
+    });
+    window.scrollTo({top: document.querySelector('.filters').offsetTop - 8, behavior:'smooth'});
+  }
+  btns.forEach(function(b){
+    b.addEventListener('click', function(){
+      btns.forEach(function(x){x.classList.remove('active')});
+      b.classList.add('active');
+      apply(b.getAttribute('data-filter'));
+    });
+  });
+})();
+</script>
+</body>
+</html>
