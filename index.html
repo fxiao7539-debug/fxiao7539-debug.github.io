@@ -1,949 +1,213 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="color-scheme" content="dark" />
-<meta name="description" content="xiao.abc.sd 网络测速：测下载、上传、延迟、抖动与丢包。" />
-<link rel="icon" href="data:," />
-<title>网络测速 · xiao.abc.sd</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>羊毛情报局 · xiao.abc.sd</title>
+<meta name="description" content="24小时滚动搜集全网羊毛：六大专区分类展示、S/A/B/C分级、绑卡/实名标注、重要羊毛置顶、标记已领取。">
 <style>
-  :root{
-    color-scheme:dark;
-    --bg:#0a0f1a; --surface:#111a2a; --surface-2:#0d1524;
-    --text:#e6edf7; --dim:#8494ab; --border:#22314d;
-    --accent:#22d3ee; --accent-up:#a3e635; --accent-warn:#fbbf24; --accent-bad:#f87171;
-    --radius:14px;
-  }
-  *{box-sizing:border-box}
-  html{-webkit-text-size-adjust:100%}
-  body{
-    margin:0; color:var(--text);
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
-    background:radial-gradient(ellipse 80% 50% at 50% -10%, rgba(34,211,238,.08), transparent), var(--bg);
-    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
-  }
-  button{font:inherit; cursor:pointer; min-height:36px; border:0; background:none; color:inherit}
-  button:disabled{opacity:.4; cursor:default}
-  button:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
-  .num{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-variant-numeric:tabular-nums; letter-spacing:-.01em}
-  main{max-width:768px; margin:0 auto; padding:0 16px 40px}
-  .hero{
-    padding-top:20px;
-    background-image:linear-gradient(rgba(132,148,171,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(132,148,171,.055) 1px,transparent 1px);
-    background-size:28px 28px;
-  }
-  .hero-inner{display:flex; flex-direction:column; align-items:center}
-  #gauge{width:100%; max-width:430px; height:auto; display:block}
-  .steps{display:flex; align-items:center; justify-content:center; gap:6px; margin:-8px 0 12px; flex-wrap:wrap}
-  .step{display:flex; align-items:center; gap:4px; border-radius:999px; padding:5px 10px; font-size:12px; background:var(--surface-2); color:var(--dim)}
-  .step.active{background:rgba(34,211,238,.14); color:var(--accent)}
-  .step.done{background:rgba(163,230,53,.12); color:var(--accent-up)}
-  .step .bar{width:12px; height:1px; background:var(--border); margin-left:2px}
-  .spinner{width:12px;height:12px;border:2px solid currentColor;border-top-color:transparent;border-radius:50%;animation:spin .8s linear infinite;flex:none}
-  @keyframes spin{to{transform:rotate(360deg)}}
-  .status{margin:0 0 12px; font-size:14px; text-align:center; min-height:20px}
-  .status:empty{display:none}
-  .pulse-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent-warn);margin-right:8px;animation:pulse 1.1s ease-in-out infinite;vertical-align:1px}
-  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
-  @media (prefers-reduced-motion:reduce){.pulse-dot,.spinner{animation:none}}
-  #sparkWrap{width:100%;max-width:430px;margin-bottom:12px;display:none}
-  #spark{width:100%;height:72px;display:block}
-  .actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center}
-  .btn-main{display:flex;align-items:center;gap:8px;border-radius:999px;padding:12px 28px;font-size:16px;font-weight:600;background:var(--accent);color:#04222b;min-height:48px}
-  .btn-main.stop{background:var(--accent-bad);color:#1a0505}
-  .btn-ghost{display:none;align-items:center;gap:6px;border-radius:999px;border:1px solid var(--border);padding:12px 16px;font-size:14px;background:var(--surface);color:var(--text);min-height:48px}
-  .btn-ghost.show{display:flex}
-  .node-line{margin:12px 0 0;text-align:center;font-size:12px;color:var(--dim);line-height:1.6}
-  .tiles{margin-top:20px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
-  @media (min-width:1024px){.tiles{grid-template-columns:repeat(4,1fr)}}
-  .tile{border-radius:var(--radius);border:1px solid var(--border);background:var(--surface);padding:14px;min-width:0}
-  .tile-head{display:flex;align-items:center;justify-content:space-between;gap:6px}
-  .tile-label{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--dim);white-space:nowrap}
-  .retest{display:flex;align-items:center;gap:4px;border-radius:6px;padding:6px 6px;font-size:11px;color:var(--accent);min-height:36px;margin:-8px -4px -8px 0}
-  .tile-value{margin-top:6px;font-size:26px;line-height:32px;font-weight:600;white-space:nowrap}
-  .tile-value .unit{margin-left:4px;font-size:12px;font-weight:400;color:var(--dim)}
-  .tile-sub{margin-top:2px;font-size:11px;color:var(--dim)}
-  .card{margin-top:12px;border-radius:var(--radius);border:1px solid var(--border);background:var(--surface);padding:16px}
-  .card h2{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;margin:0}
-  .card h2 svg{color:var(--accent);flex:none}
-  #casesCard{display:none}
-  .cases{margin-top:12px;display:flex;flex-wrap:wrap;gap:8px}
-  .case{border-radius:999px;padding:6px 12px;font-size:12px}
-  .case.ok{background:rgba(163,230,53,.12);color:var(--accent-up)}
-  .case.mid{background:rgba(251,191,36,.12);color:var(--accent-warn)}
-  .case.bad{background:rgba(248,113,113,.12);color:var(--accent-bad)}
-  .two-col{display:grid;gap:12px;margin-top:12px}
-  .two-col .card{margin-top:0}
-  @media (min-width:1024px){.two-col{grid-template-columns:1fr 1fr}}
-  dl{margin:12px 0 0}
-  .kv{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px;padding:4px 0}
-  .kv dt{color:var(--dim);flex:none}
-  .kv dd{margin:0;text-align:right;word-break:break-all}
-  .card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
-  .small-btn{display:flex;align-items:center;gap:4px;border-radius:6px;padding:8px;font-size:12px;color:var(--accent);min-height:36px;margin:-6px -6px 0 0;white-space:nowrap}
-  .small-btn.dim{color:var(--dim)}
-  .small-btn.danger{color:var(--accent-bad);font-weight:500}
-  ul.nodes{list-style:none;margin:12px 0 0;padding:0}
-  ul.nodes li{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px;padding:4px 0}
-  .region{margin-left:8px;font-size:12px;color:var(--dim)}
-  .hint{margin:8px 0 0;font-size:11px;color:var(--dim);line-height:1.6}
-  .hist-sub{margin:4px 0 0;font-size:12px;color:var(--dim)}
-  .empty{margin:16px 0 0;font-size:14px;color:var(--dim);line-height:1.7}
-  #chartWrap{margin-top:16px;display:none}
-  #chart{width:100%;height:auto;display:block}
-  .legend{display:flex;gap:16px;font-size:11px;color:var(--dim);margin-top:4px}
-  .legend i{display:inline-block;width:14px;height:2px;vertical-align:middle;margin-right:5px}
-  ul.history{list-style:none;margin:12px 0 0;padding:0}
-  ul.history li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--border)}
-  ul.history li:first-child{border-top:0}
-  .hist-main{font-size:14px}
-  .hist-meta{margin-top:2px;font-size:12px;color:var(--dim)}
-  .del{flex:none;border-radius:6px;padding:10px;color:var(--dim);min-width:36px}
-  .foot-note{margin:12px 0 0;font-size:11px;line-height:1.6;color:var(--dim);display:flex;gap:6px;align-items:flex-start}
-  .foot-note svg{flex:none;margin-top:1px;color:var(--dim)}
-  svg.ic{width:14px;height:14px;flex:none}
-  .domain{font-size:12px;color:var(--dim);letter-spacing:.04em;margin:0 0 2px}
-  .domain b{color:var(--accent);font-weight:600}
+:root{--bg:#0f1115;--card:#1a1e27;--card2:#212634;--text:#eef0f6;--muted:#9aa3b2;--accent:#f2c14e;--border:#2a303d;--ok:#a7e8b3;--warn:#ffb3a7}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text)}
+.wrap{max-width:1100px;margin:auto;padding:0 16px}
+header{padding:26px 0 6px}
+h1{margin:0;font-size:clamp(26px,6vw,36px);letter-spacing:.5px}h1 span{color:var(--accent)}
+.sub{color:var(--muted);margin-top:6px;font-size:13px;line-height:1.6}
+/* 顶部总览 */
+.overview{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:10px;margin:16px 0 4px}
+.stat{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px 14px}
+.stat .num{font-size:24px;font-weight:800;line-height:1.1}
+.stat .lab{color:var(--muted);font-size:12px;margin-top:3px}
+.stat.s .num{color:#f2c14e}.stat.a .num{color:#7ee08a}.stat.b .num{color:#7ec8e0}.stat.c .num{color:#c9ced6}
+.stat.wide{grid-column:span 2}.stat.wide .num{font-size:15px;font-weight:700;padding-top:5px;line-height:1.35}
+/* 工具栏：吸顶 */
+.toolbar{position:sticky;top:0;z-index:10;background:rgba(15,17,21,.92);backdrop-filter:blur(8px);padding:12px 0;border-bottom:1px solid var(--border)}
+.toolbar .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input,select{background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:14px;min-height:42px}
+label{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:5px;padding:6px 2px}
+label input{width:17px;height:17px;accent-color:var(--accent)}
+.result-line{color:var(--muted);font-size:12px;margin-top:8px}
+/* 专区导航 */
+.zone-nav{display:flex;gap:8px;overflow-x:auto;padding:14px 0 2px;scrollbar-width:none}
+.zone-nav::-webkit-scrollbar{display:none}
+.zone-nav a{flex:0 0 auto;color:var(--text);text-decoration:none;background:var(--card);border:1px solid var(--border);border-radius:999px;padding:7px 13px;font-size:13px}
+.zone-nav a b{color:var(--accent)}
+main{padding:4px 0 44px}
+.zone{scroll-margin-top:118px}
+.zone-head{display:flex;align-items:baseline;gap:10px;margin:30px 0 12px;border-left:4px solid var(--accent);padding-left:11px}
+.zone-head h2{margin:0;font-size:20px}
+.zone-head .count{color:var(--accent);font-weight:700;font-size:14px}
+.zone-head .hint{color:var(--muted);font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:13px}
+/* 卡片层级 */
+.card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--border);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:9px}
+.card.claimed{opacity:.52}
+.card-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.grade{font-weight:800;color:#111;font-size:13px;padding:3px 11px;border-radius:999px}
+.grade-S{background:#f2c14e}.grade-A{background:#7ee08a}.grade-B{background:#7ec8e0}.grade-C{background:#c9ced6}
+.tag{font-size:12px;padding:3px 9px;border-radius:999px;border:1px solid var(--border)}
+.warn{color:var(--warn);border-color:#5a3530}.ok{color:var(--ok);border-color:#2f5236}
+.ex{color:var(--accent);border-color:#5c4d22;margin-left:auto}
+.card h3{margin:0;font-size:17px;line-height:1.45}
+.desc{color:var(--muted);font-size:13px;line-height:1.65;flex:1}
+.meta{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:12px;color:var(--muted);border-top:1px dashed var(--border);padding-top:9px}
+.meta b{color:#c7cdd9;font-weight:600}
+.actions{display:flex;gap:8px;margin-top:2px}
+.actions>*{flex:1;text-align:center}
+button,a.btn{cursor:pointer;border:1px solid var(--border);background:#262d3d;color:var(--text);border-radius:11px;padding:11px 10px;font-size:14px;text-decoration:none;min-height:44px}
+a.btn{background:var(--accent);color:#111;border-color:var(--accent);font-weight:700}
+button.on{background:var(--accent);color:#111;border-color:var(--accent);font-weight:700}
+.hot{scroll-margin-top:118px;background:linear-gradient(180deg,rgba(242,193,78,.13),rgba(242,193,78,.03));border:1px solid #6b571f;border-radius:20px;padding:6px 16px 18px;margin-top:22px}
+.hot .zone-head{border-left-color:#ff7a45;margin-top:18px}
+.hot .zone-head h2{font-size:23px}
+.card.hot-card{border:2px solid var(--accent);box-shadow:0 0 0 1px rgba(242,193,78,.25),0 10px 28px rgba(0,0,0,.35);padding:19px}
+.card.hot-card h3{font-size:19px}
+.card.hot-card .grade{font-size:16px;padding:5px 15px}
+.card.hot-card .tag{font-size:13px}
+@media(max-width:560px){.hot{padding:2px 12px 14px}.hot .zone-head h2{font-size:20px}.card.hot-card h3{font-size:18px}}
+.empty{color:var(--muted);padding:36px 16px;text-align:center;line-height:1.8}
+footer{padding:0 0 30px;color:var(--muted);font-size:12px;line-height:1.75}
+@media(max-width:560px){
+ .grid{grid-template-columns:1fr}
+ .overview{grid-template-columns:repeat(3,1fr)}
+ .stat.wide{grid-column:span 3}
+ .stat .num{font-size:21px}
+ select{flex:1}
+ .zone-head h2{font-size:18px}
+}
 </style>
 </head>
 <body>
-<main>
-  <section class="hero">
-    <div class="hero-inner">
-      <p class="domain"><b>xiao.abc.sd</b> · 网络测速</p>
-      <svg id="gauge" viewBox="0 0 340 196" role="img" aria-label="下载速度 0.0 Mbps"></svg>
-      <div class="steps" id="steps" aria-label="测速进度"></div>
-      <p class="status" id="status"></p>
-      <div id="sparkWrap">
-        <svg id="spark" viewBox="0 0 600 72" preserveAspectRatio="none" aria-hidden="true"></svg>
-      </div>
-      <div class="actions">
-        <button type="button" class="btn-main" id="mainBtn" aria-label="开始全面测速"></button>
-        <button type="button" class="btn-ghost" id="copyBtn" aria-label="复制测速结果"></button>
-      </div>
-      <p class="node-line" id="nodeLine">测速节点：Cloudflare 全球网络 · 一次完整测速约消耗 50–200 MB 流量</p>
-    </div>
-  </section>
+<div class="wrap">
+<header>
+<h1>🐑 羊毛<span>情报局</span></h1>
+<div class="sub">24 小时滚动搜集全网羊毛 · 每小时更新一轮 · 按专区分好类、按等级排好序</div>
+<section class="overview" id="overview" aria-label="总览"></section>
+</header>
 
-  <section class="tiles" aria-label="测速指标" id="tiles"></section>
+<div class="toolbar">
+<div class="row">
+<select id="grade"><option value="">全部等级</option><option>S</option><option>A</option><option>B</option><option>C</option></select>
+<select id="zone"><option value="">全部专区</option></select>
+</div>
+<div class="row">
+<label><input type="checkbox" id="noBind"> 只看不绑卡</label>
+<label><input type="checkbox" id="noReal"> 只看不实名</label>
+<label><input type="checkbox" id="hideClaimed"> 隐藏已领取</label>
+</div>
+<div class="result-line" id="resultLine"></div>
+</div>
 
-  <section class="card" id="casesCard" aria-label="适用场景评估">
-    <h2><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 20h.01M7 20v-4M12 20v-8M17 20V8M22 20V4"/></svg>这网能干什么</h2>
-    <div class="cases" id="cases"></div>
-  </section>
-
-  <div class="two-col">
-    <section class="card" aria-label="网络信息">
-      <h2><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20"/></svg>我的网络信息</h2>
-      <dl id="netInfo"></dl>
-    </section>
-
-    <section class="card" aria-label="多节点延迟">
-      <div class="card-head">
-        <h2><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 13a10 10 0 0 1 14 0M8.5 16.5a5 5 0 0 1 7 0M2 8.82a15 15 0 0 1 20 0M12 20h.01"/></svg>多节点延迟</h2>
-        <button type="button" class="small-btn" id="nodesBtn" aria-label="测试各网站节点延迟"></button>
-      </div>
-      <ul class="nodes" id="nodes"></ul>
-      <p class="hint">连不上或超时多半是该站点在当前网络下不可达，不代表你的网坏了。</p>
-    </section>
-  </div>
-
-  <section class="card" aria-label="历史记录">
-    <div class="card-head">
-      <div>
-        <h2><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5M12 7v5l4 2"/></svg>历史记录</h2>
-        <p class="hist-sub" id="histSub">本次打开期间的记录，刷新页面后清空</p>
-      </div>
-      <span id="clearArea"></span>
-    </div>
-    <div id="historyBody"></div>
-    <p class="foot-note">
-      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>
-      <span>说明：延迟为多次请求的中位数；丢包为 20 次短时请求失败率的估算；测速结果受节点距离、Wi-Fi 信号和同时在线设备影响，换个位置或插网线再测一次更准。</span>
-    </p>
-  </section>
-</main>
-
+<nav class="zone-nav" id="zoneNav" aria-label="专区导航"></nav>
+<main id="main"><div class="empty">加载中…</div></main>
+<footer>说明：数据由自动抓取脚本每小时更新；标注「示例」的是占位示例，不代表真实活动。领取前请到官方页面核对绑卡 / 实名 / 有效期，谨防诈骗，不要向陌生人提供验证码与密码。</footer>
+</div>
 <script>
-"use strict";
-/* ---------- measurement engine (Cloudflare public endpoints) ---------- */
-var DOWN_URL = "https://speed.cloudflare.com/__down";
-var UP_URL = "https://speed.cloudflare.com/__up";
-var TRACE_URL = "https://www.cloudflare.com/cdn-cgi/trace";
-
-function parseMeta(headers) {
-  return {
-    ip: headers.get("cf-meta-ip"),
-    colo: headers.get("cf-meta-colo"),
-    city: headers.get("cf-meta-city"),
-    country: headers.get("cf-meta-country"),
-    asn: headers.get("cf-meta-asn")
-  };
-}
-var EMPTY_META = { ip: null, colo: null, city: null, country: null, asn: null };
-
-function fetchNetInfo(signal) {
-  return fetch(DOWN_URL + "?bytes=0&r=" + Math.random(), { cache: "no-store", signal: signal })
-    .then(function (res) {
-      var meta = parseMeta(res.headers);
-      if (meta.ip || meta.colo) return meta;
-      throw new Error("no meta");
-    })
-    .catch(function (e) {
-      if (signal && signal.aborted) throw e;
-      return fetch(TRACE_URL, { cache: "no-store", signal: signal })
-        .then(function (res) { return res.text(); })
-        .then(function (text) {
-          var kv = {};
-          text.split("\n").forEach(function (line) {
-            var idx = line.indexOf("=");
-            if (idx > 0) kv[line.slice(0, idx)] = line.slice(idx + 1);
-          });
-          return { ip: kv.ip || null, colo: kv.colo || null, city: null, country: kv.loc || null, asn: null };
-        });
-    });
-}
-
-function median(values) {
-  var sorted = values.slice().sort(function (a, b) { return a - b; });
-  var mid = Math.floor(sorted.length / 2);
-  var hi = sorted[mid] || 0;
-  var lo = sorted[mid - 1] === undefined ? hi : sorted[mid - 1];
-  return sorted.length % 2 ? hi : (lo + hi) / 2;
-}
-
-function abortError() { return new DOMException("aborted", "AbortError"); }
-
-function measureLatency(signal) {
-  var url = function () { return DOWN_URL + "?bytes=0&r=" + Math.random(); };
-  var meta = EMPTY_META;
-  return fetch(url(), { cache: "no-store", signal: signal })
-    .then(function (warm) {
-      meta = parseMeta(warm.headers);
-      return warm.arrayBuffer().catch(function () {});
-    })
-    .catch(function () { if (signal.aborted) throw abortError(); })
-    .then(function () {
-      var samples = [];
-      var chain = Promise.resolve();
-      for (var i = 0; i < 12; i++) {
-        chain = chain.then(function () {
-          if (signal.aborted) throw abortError();
-          var t0 = performance.now();
-          return fetch(url(), { cache: "no-store", signal: signal })
-            .then(function (res) { return res.arrayBuffer().catch(function () {}); })
-            .then(function () { samples.push(performance.now() - t0); })
-            .catch(function () { if (signal.aborted) throw abortError(); });
-        });
-      }
-      return chain.then(function () { return samples; });
-    })
-    .then(function (samples) {
-      if (!samples.length) throw new Error("延迟测试失败：无法连接测速节点");
-      var jitterSum = 0;
-      for (var i = 1; i < samples.length; i++) jitterSum += Math.abs(samples[i] - samples[i - 1]);
-      var jitterMs = samples.length > 1 ? jitterSum / (samples.length - 1) : 0;
-      var BURST = 20, failed = 0;
-      var jobs = [];
-      for (var j = 0; j < BURST; j++) {
-        jobs.push((function () {
-          var ctrl = new AbortController();
-          var timer = setTimeout(function () { ctrl.abort(); }, 3000);
-          return fetch(url(), { cache: "no-store", signal: ctrl.signal })
-            .then(function (res) {
-              return res.arrayBuffer().catch(function () {}).then(function () {
-                if (!res.ok) failed++;
-              });
-            })
-            .catch(function () { failed++; })
-            .then(function () { clearTimeout(timer); });
-        })());
-      }
-      return Promise.all(jobs).then(function () {
-        if (signal.aborted) throw abortError();
-        return {
-          pingMs: Math.round(median(samples) * 10) / 10,
-          jitterMs: Math.round(jitterMs * 10) / 10,
-          lossPct: Math.round((failed / BURST) * 1000) / 10,
-          meta: meta
-        };
-      });
-    });
-}
-
-function makeSampler(counter, onSample) {
-  var lastT = performance.now(), lastBytes = 0;
-  var timer = setInterval(function () {
-    var now = performance.now();
-    var dt = (now - lastT) / 1000;
-    if (dt <= 0) return;
-    var db = counter.bytes - lastBytes;
-    lastT = now; lastBytes = counter.bytes;
-    onSample((db * 8) / dt / 1000000);
-  }, 200);
-  return function () { clearInterval(timer); };
-}
-
-function finalSpeed(marks, fallbackBytes, fallbackMs) {
-  var start = marks[0];
-  if (!start) return (fallbackBytes * 8) / (fallbackMs / 1000) / 1000000;
-  var warmEnd = start.t + 1000;
-  var from = start;
-  for (var i = 0; i < marks.length; i++) { if (marks[i].t >= warmEnd) { from = marks[i]; break; } }
-  var to = marks[marks.length - 1] || from;
-  var dt = (to.t - from.t) / 1000;
-  if (dt < 0.5) return (fallbackBytes * 8) / (fallbackMs / 1000) / 1000000;
-  return ((to.bytes - from.bytes) * 8) / dt / 1000000;
-}
-
-function measureDownload(opts) {
-  var counter = { bytes: 0 }, marks = [], t0 = performance.now();
-  var markTimer = setInterval(function () { marks.push({ t: performance.now(), bytes: counter.bytes }); }, 100);
-  var stopSampler = makeSampler(counter, opts.onSample);
-  var meta = EMPTY_META, metaTaken = false, estBps = 1000000;
-  var deadline = t0 + opts.durationMs;
-
-  function stream() {
-    if (opts.signal.aborted || performance.now() >= deadline) return Promise.resolve();
-    var want = Math.min(25000000, Math.max(100000, Math.round(estBps * 2)));
-    var start = performance.now();
-    return fetch(DOWN_URL + "?bytes=" + want + "&r=" + Math.random(), { cache: "no-store", signal: opts.signal })
-      .then(function (res) {
-        if (!metaTaken) { metaTaken = true; meta = parseMeta(res.headers); }
-        if (!res.body) {
-          return res.arrayBuffer().then(function (buf) { counter.bytes += buf.byteLength; });
-        }
-        var reader = res.body.getReader();
-        function pump() {
-          return reader.read().then(function (r) {
-            if (r.done) return;
-            counter.bytes += r.value ? r.value.byteLength : 0;
-            return pump();
-          });
-        }
-        return pump();
-      })
-      .then(function () {
-        var secs = (performance.now() - start) / 1000;
-        if (secs > 0.2) estBps = estBps * 0.5 + (want / secs) * 0.5;
-      })
-      .catch(function () {
-        if (opts.signal.aborted) return;
-        return new Promise(function (r) { setTimeout(r, 150); });
-      })
-      .then(stream);
-  }
-
-  var streams = [];
-  for (var i = 0; i < opts.streams; i++) streams.push(stream());
-  return Promise.all(streams).then(function () {
-    clearInterval(markTimer); stopSampler();
-    marks.push({ t: performance.now(), bytes: counter.bytes });
-    if (counter.bytes === 0) throw new Error("下载测试失败：没有收到数据");
-    var mbps = finalSpeed(marks, counter.bytes, performance.now() - t0);
-    return { mbps: Math.round(mbps * 100) / 100, meta: meta };
-  }, function (e) {
-    clearInterval(markTimer); stopSampler();
-    throw e;
-  });
-}
-
-function makePayload(size) {
-  var buf = new Uint8Array(size), chunk = 65536;
-  for (var off = 0; off < size; off += chunk) {
-    crypto.getRandomValues(buf.subarray(off, Math.min(size, off + chunk)));
-  }
-  return new Blob([buf], { type: "application/octet-stream" });
-}
-
-function measureUpload(opts) {
-  var counter = { bytes: 0 }, marks = [], t0 = performance.now();
-  var markTimer = setInterval(function () { marks.push({ t: performance.now(), bytes: counter.bytes }); }, 100);
-  var stopSampler = makeSampler(counter, opts.onSample);
-  var payloadSize = 100000, payload = makePayload(payloadSize), anyOk = false;
-  var deadline = t0 + opts.durationMs;
-
-  function stream() {
-    if (opts.signal.aborted || performance.now() >= deadline) return Promise.resolve();
-    var size = payloadSize, body = payload, start = performance.now();
-    return fetch(UP_URL, { method: "POST", body: body, signal: opts.signal, cache: "no-store" })
-      .then(function (res) {
-        return res.arrayBuffer().catch(function () {}).then(function () {
-          if (!res.ok) throw new Error("upload http " + res.status);
-          anyOk = true;
-          counter.bytes += size;
-          var secs = (performance.now() - start) / 1000;
-          if (secs < 0.35 && payloadSize < 2000000) {
-            payloadSize = Math.min(2000000, payloadSize * 2);
-            payload = makePayload(payloadSize);
-          }
-        });
-      })
-      .catch(function () {
-        if (opts.signal.aborted) return;
-        return new Promise(function (r) { setTimeout(r, 150); });
-      })
-      .then(stream);
-  }
-
-  var streams = [];
-  for (var i = 0; i < opts.streams; i++) streams.push(stream());
-  return Promise.all(streams).then(function () {
-    clearInterval(markTimer); stopSampler();
-    marks.push({ t: performance.now(), bytes: counter.bytes });
-    if (!anyOk || counter.bytes === 0) return { mbps: null };
-    var mbps = finalSpeed(marks, counter.bytes, performance.now() - t0);
-    return { mbps: Math.round(mbps * 100) / 100 };
-  }, function (e) {
-    clearInterval(markTimer); stopSampler();
-    throw e;
-  });
-}
-
-var NODE_TARGETS = [
-  { name: "百度", region: "中国", url: "https://www.baidu.com/favicon.ico" },
-  { name: "哔哩哔哩", region: "中国", url: "https://www.bilibili.com/favicon.ico" },
-  { name: "腾讯", region: "中国", url: "https://www.qq.com/favicon.ico" },
-  { name: "Cloudflare", region: "全球", url: "https://www.cloudflare.com/favicon.ico" },
-  { name: "GitHub", region: "美国", url: "https://github.com/favicon.ico" },
-  { name: "Google", region: "全球", url: "https://www.google.com/favicon.ico" },
-  { name: "YouTube", region: "全球", url: "https://www.youtube.com/favicon.ico" },
-  { name: "维基百科", region: "美国", url: "https://en.wikipedia.org/favicon.ico" }
+const ZONES=[
+ {id:"ai-cloud",name:"🤖 AI / 云服务",hint:"免费额度 · 云资源"},
+ {id:"pay-bank",name:"💳 支付 / 银行",hint:"立减金 · 红包 · 返现"},
+ {id:"shop-food",name:"🛒 电商 / 外卖",hint:"满减券 · 购物优惠"},
+ {id:"media-member",name:"🎬 影音 / 会员",hint:"首月优惠 · 免费会员"},
+ {id:"travel-local",name:"✈️ 出行 / 本地",hint:"打车 · 机酒 · 门票"},
+ {id:"other-limited",name:"⏰ 其他 / 限时",hint:"抽奖 · 限时活动"}
 ];
-
-function measureNode(target) {
-  var best = null;
-  var chain = Promise.resolve();
-  for (var i = 0; i < 3; i++) {
-    chain = chain.then(function () {
-      var ctrl = new AbortController();
-      var timer = setTimeout(function () { ctrl.abort(); }, 5000);
-      var t0 = performance.now();
-      return fetch(target.url + "?r=" + Math.random(), { mode: "no-cors", cache: "no-store", signal: ctrl.signal })
-        .then(function () {
-          var ms = performance.now() - t0;
-          if (best === null || ms < best) best = ms;
-        })
-        .catch(function () {})
-        .then(function () { clearTimeout(timer); });
-    });
-  }
-  return chain.then(function () { return best === null ? null : Math.round(best * 10) / 10; });
+const GRADE_ORDER={S:0,A:1,B:2,C:3};
+let items=[],updatedAt="",note="";
+const claimed=new Set(JSON.parse(localStorage.getItem("ym-claimed")||"[]"));
+const $=id=>document.getElementById(id);
+ZONES.forEach(z=>{const o=document.createElement("option");o.value=z.id;o.textContent=z.name;$("zone").appendChild(o);});
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function timeOf(it){const t=Date.parse(it.updatedAt||it.publishedAt||it.time||"");return isNaN(t)?0:t;}
+function sortItems(list){
+ return [...list].sort((a,b)=>
+  (GRADE_ORDER[a.grade]??9)-(GRADE_ORDER[b.grade]??9) || timeOf(b)-timeOf(a));
 }
-
-/* ---------- state & rendering ---------- */
-var phase = "idle"; // idle | latency | download | upload | done | error
-var metrics = { pingMs: null, jitterMs: null, lossPct: null, downloadMbps: null, uploadMbps: null };
-var liveSpeed = 0, samples = [], netInfo = null, netInfoFailed = false;
-var errorMsg = null, copied = false, confirmClear = false;
-var nodes = NODE_TARGETS.map(function () { return { status: "idle", ms: null }; });
-var nodesRunning = false;
-var historyRows = []; // this session only
-var abortCtrl = null;
-
-function $(id) { return document.getElementById(id); }
-function running() { return phase === "latency" || phase === "download" || phase === "upload"; }
-function fmt(v, digits) {
-  if (digits === undefined) digits = 1;
-  if (v === null || v === undefined || isNaN(v)) return "—";
-  return v.toFixed(digits);
+function fmtTime(it){
+ const raw=it.updatedAt||it.publishedAt||it.time||"";
+ if(!raw)return "—";
+ const t=Date.parse(raw);
+ if(isNaN(t))return raw;
+ const d=new Date(t),p=n=>String(n).padStart(2,"0");
+ return `${d.getMonth()+1}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
-function esc(s) {
-  return String(s).replace(/[&<>"']/g, function (c) {
-    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
-  });
+function renderOverview(){
+ const c=g=>items.filter(i=>i.grade===g).length;
+ $("overview").innerHTML=
+  `<div class="stat"><div class="num">${items.length}</div><div class="lab">羊毛总数</div></div>
+   <div class="stat s"><div class="num">${c("S")}</div><div class="lab">S 级 · 必薅</div></div>
+   <div class="stat a"><div class="num">${c("A")}</div><div class="lab">A 级</div></div>
+   <div class="stat b"><div class="num">${c("B")}</div><div class="lab">B 级</div></div>
+   <div class="stat c"><div class="num">${c("C")}</div><div class="lab">C 级</div></div>
+   <div class="stat wide"><div class="num">${esc(updatedAt||"未知")}</div><div class="lab">最近更新${note?" · "+esc(note):""}</div></div>`;
 }
-var conn = navigator.connection || null;
-
-function speedGrade(mbps) {
-  if (mbps === null) return { label: "未测试", color: "var(--dim)" };
-  if (mbps >= 300) return { label: "极快", color: "var(--accent)" };
-  if (mbps >= 100) return { label: "很快", color: "var(--accent)" };
-  if (mbps >= 50) return { label: "流畅", color: "var(--accent-up)" };
-  if (mbps >= 25) return { label: "一般", color: "var(--accent-warn)" };
-  if (mbps >= 10) return { label: "偏慢", color: "var(--accent-warn)" };
-  return { label: "很慢", color: "var(--accent-bad)" };
+function filtered(){
+ const g=$("grade").value,z=$("zone").value;
+ return items.filter(it=>{
+  if(g&&it.grade!==g)return false;
+  if(z&&it.zone!==z)return false;
+  if($("noBind").checked&&it.bindCard)return false;
+  if($("noReal").checked&&it.realName)return false;
+  if($("hideClaimed").checked&&claimed.has(it.id))return false;
+  return true;
+ });
 }
-function useCases(m) {
-  function rate(cond, mid) { return cond === null ? 1 : cond ? 2 : mid ? 1 : 0; }
-  var dl = m.downloadMbps, ul = m.uploadMbps, ping = m.pingMs;
-  return [
-    { name: "4K 视频", ok: rate(dl === null ? null : dl >= 25, dl !== null && dl >= 12) },
-    { name: "在线游戏", ok: rate(ping === null ? null : ping <= 50 && (m.jitterMs === null ? 99 : m.jitterMs) <= 12, ping !== null && ping <= 120) },
-    { name: "视频会议", ok: rate(dl === null || ul === null ? null : dl >= 5 && ul >= 3 && (ping === null ? 999 : ping) <= 120, dl !== null && dl >= 2) },
-    { name: "直播推流", ok: rate(ul === null ? null : ul >= 10, ul !== null && ul >= 5) },
-    { name: "大文件下载", ok: rate(dl === null ? null : dl >= 100, dl !== null && dl >= 30) }
-  ];
+function card(it,hot){
+ const isClaimed=claimed.has(it.id);
+ return `<article class="card${hot?" hot-card":""}${isClaimed?" claimed":""}">
+  <div class="card-top">
+   <span class="grade grade-${esc(it.grade)}">${esc(it.grade)} 级</span>
+   <span class="tag ${it.bindCard?"warn":"ok"}">${it.bindCard?"⚠️ 需绑卡":"✅ 不绑卡"}</span>
+   <span class="tag ${it.realName?"warn":"ok"}">${it.realName?"⚠️ 需实名":"✅ 不实名"}</span>
+   ${it.example?'<span class="tag ex">示例</span>':""}
+  </div>
+  <h3>${esc(it.title)}</h3>
+  ${it.desc?`<div class="desc">${esc(it.desc)}</div>`:""}
+  <div class="meta">
+   <span>平台 <b>${esc(it.platform||"—")}</b></span>
+   <span>来源 <b>${esc(it.source||"—")}</b></span>
+   <span>更新 <b>${esc(fmtTime(it))}</b></span>
+   <span>截止 <b>${esc(it.expires||"以官方为准")}</b></span>
+  </div>
+  <div class="actions">
+   ${it.url?`<a class="btn" href="${esc(it.url)}" target="_blank" rel="noopener noreferrer">去领取 →</a>`:""}
+   <button class="${isClaimed?"on":""}" data-id="${esc(it.id)}">${isClaimed?"✓ 已领取":"标记已领取"}</button>
+  </div>
+ </article>`;
 }
-
-/* gauge */
-var TICKS = [0, 1, 5, 10, 50, 100, 500, 1000];
-function fractionOf(v) { return v <= 0 ? 0 : Math.min(1, Math.log10(v + 1) / Math.log10(1001)); }
-function polar(cx, cy, r, frac) {
-  var ang = Math.PI * (1 - frac);
-  return { x: cx + r * Math.cos(ang), y: cy - r * Math.sin(ang) };
-}
-function renderGauge() {
-  var value = (phase === "download" || phase === "upload") ? liveSpeed : (metrics.downloadMbps || 0);
-  var color = phase === "upload" ? "var(--accent-up)" : phase === "latency" ? "var(--accent-warn)" : "var(--accent)";
-  var label = phase === "upload" ? "上传" : phase === "download" ? "下载" : "下载速度";
-  var cx = 170, cy = 164, r = 128, frac = fractionOf(value);
-  var needle = polar(cx, cy, r - 18, frac);
-  var p0 = polar(cx, cy, r, 0), p1 = polar(cx, cy, r, 1), arcTo = polar(cx, cy, r, frac);
-  var s = "";
-  s += '<path d="M ' + p0.x + ' ' + p0.y + ' A ' + r + ' ' + r + ' 0 0 1 ' + p1.x + ' ' + p1.y + '" fill="none" stroke="var(--border)" stroke-width="13" stroke-linecap="round"/>';
-  if (frac > 0.003) {
-    s += '<path d="M ' + p0.x + ' ' + p0.y + ' A ' + r + ' ' + r + ' 0 0 1 ' + arcTo.x + ' ' + arcTo.y + '" fill="none" stroke="' + color + '" stroke-width="13" stroke-linecap="round"/>';
-  }
-  TICKS.forEach(function (t) {
-    var f = fractionOf(t);
-    var outer = polar(cx, cy, r + 13, f), inner = polar(cx, cy, r + 6, f), text = polar(cx, cy, r + 27, f);
-    s += '<line x1="' + inner.x + '" y1="' + inner.y + '" x2="' + outer.x + '" y2="' + outer.y + '" stroke="var(--dim)" stroke-width="1.5"/>';
-    s += '<text x="' + text.x + '" y="' + (text.y + 3) + '" text-anchor="middle" font-size="9.5" fill="var(--dim)" class="num">' + t + '</text>';
-  });
-  s += '<line x1="' + cx + '" y1="' + cy + '" x2="' + needle.x + '" y2="' + needle.y + '" stroke="var(--text)" stroke-width="3" stroke-linecap="round"/>';
-  s += '<circle cx="' + cx + '" cy="' + cy + '" r="7" fill="var(--text)"/>';
-  s += '<text x="' + cx + '" y="' + (cy - 34) + '" text-anchor="middle" font-size="43" font-weight="600" fill="var(--text)" class="num">' + (value >= 100 ? value.toFixed(0) : value.toFixed(1)) + '</text>';
-  s += '<text x="' + cx + '" y="' + (cy - 12) + '" text-anchor="middle" font-size="12" fill="var(--dim)">Mbps · ' + label + '</text>';
-  var g = $("gauge");
-  g.innerHTML = s;
-  g.setAttribute("aria-label", label + " " + value.toFixed(1) + " Mbps");
-}
-
-function renderSteps() {
-  var steps = [
-    { key: "latency", label: "延迟" }, { key: "download", label: "下载" },
-    { key: "upload", label: "上传" }, { key: "done", label: "完成" }
-  ];
-  var order = ["latency", "download", "upload", "done"];
-  var current = order.indexOf(phase);
-  $("steps").innerHTML = steps.map(function (st, i) {
-    var done = current > i || phase === "done";
-    var active = current === i && phase !== "done";
-    var icon = done
-      ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>'
-      : active ? '<span class="spinner"></span>' : "";
-    return '<span class="step' + (active ? " active" : done ? " done" : "") + '">' + icon + st.label +
-      (i < steps.length - 1 ? '<span class="bar"></span>' : "") + "</span>";
-  }).join("");
-}
-
-function renderStatus() {
-  var el = $("status");
-  if (phase === "latency") {
-    el.innerHTML = '<span class="pulse-dot"></span><span style="color:var(--accent-warn)">正在测延迟、抖动与丢包…</span>';
-  } else if (phase === "done" && metrics.downloadMbps !== null) {
-    var grade = speedGrade(metrics.downloadMbps);
-    el.innerHTML = '下载评级：<b style="color:' + grade.color + '">' + grade.label + '</b>' +
-      '<span style="color:var(--dim)"> · 结果已加入下方记录</span>';
-  } else if (phase === "error" && errorMsg) {
-    el.innerHTML = '<span style="color:var(--accent-bad)">' + esc(errorMsg) + "</span>";
-  } else {
-    el.innerHTML = "";
-  }
-  var sparkWrap = $("sparkWrap");
-  if (phase === "download" || phase === "upload") {
-    sparkWrap.style.display = "block";
-    renderSpark();
-  } else {
-    sparkWrap.style.display = "none";
-  }
-}
-
-function renderSpark() {
-  var w = 600, h = 72;
-  var color = phase === "upload" ? "var(--accent-up)" : "var(--accent)";
-  if (samples.length <= 1) { $("spark").innerHTML = ""; return; }
-  var max = Math.max.apply(null, [10].concat(samples)) * 1.15;
-  var pts = samples.map(function (v, i) {
-    var x = (i / (samples.length - 1)) * w;
-    var y = h - 4 - (v / max) * (h - 10);
-    return x.toFixed(1) + "," + y.toFixed(1);
-  });
-  $("spark").innerHTML =
-    '<polygon points="0,' + h + " " + pts.join(" ") + " " + w + "," + h + '" fill="' + color + '" opacity="0.13"/>' +
-    '<polyline points="' + pts.join(" ") + '" fill="none" stroke="' + color + '" stroke-width="2" vector-effect="non-scaling-stroke"/>';
-}
-
-var ICONS = {
-  down: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>',
-  up: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>',
-  zap: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z"/></svg>',
-  act: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>',
-  redo: '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>',
-  play: '<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4.5v15l13-7.5z"/></svg>',
-  playSm: '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4.5v15l13-7.5z"/></svg>',
-  square: '<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>',
-  copy: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
-  check: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
-  trash: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>'
-};
-
-function tile(icon, label, value, unit, sub, color, kind, testLabel) {
-  return '<div class="tile"><div class="tile-head">' +
-    '<span class="tile-label"><span style="color:' + color + ';display:flex">' + icon + "</span>" + label + "</span>" +
-    '<button type="button" class="retest" data-single="' + kind + '" aria-label="' + testLabel + '"' + (running() ? " disabled" : "") + ">" + ICONS.redo + "单测</button>" +
-    '</div><div class="tile-value num">' + value + '<span class="unit">' + unit + "</span></div>" +
-    (sub ? '<div class="tile-sub">' + sub + "</div>" : "") + "</div>";
-}
-
-function renderTiles() {
-  var dl = metrics.downloadMbps, ul = metrics.uploadMbps, ping = metrics.pingMs;
-  $("tiles").innerHTML =
-    tile(ICONS.down, "下载速度", fmt(dl, dl !== null && dl >= 100 ? 0 : 1), "Mbps",
-      dl !== null ? "≈ " + fmt(dl / 8, 1) + " MB/s" : "视频、下载看这个", "var(--accent)", "download", "单独测试下载速度") +
-    tile(ICONS.up, "上传速度", fmt(ul, ul !== null && ul >= 100 ? 0 : 1), "Mbps",
-      ul !== null ? "≈ " + fmt(ul / 8, 1) + " MB/s" : "发文件、直播看这个", "var(--accent-up)", "upload", "单独测试上传速度") +
-    tile(ICONS.zap, "延迟 Ping", fmt(ping, 0), "ms",
-      ping !== null ? (ping <= 30 ? "游戏级低延迟" : ping <= 80 ? "日常够用" : "偏高") : "越低越跟手",
-      "var(--accent-warn)", "latency", "单独测试延迟") +
-    tile(ICONS.act, "抖动 / 丢包", metrics.jitterMs === null ? "—" : fmt(metrics.jitterMs, 0), "ms 抖动",
-      metrics.lossPct !== null ? "丢包约 " + fmt(metrics.lossPct) + "%" : "抖动越小越稳定",
-      "var(--accent-warn)", "latency", "单独测试抖动和丢包");
-  Array.prototype.forEach.call(document.querySelectorAll("[data-single]"), function (btn) {
-    btn.addEventListener("click", function () { runSingle(btn.getAttribute("data-single")); });
-  });
-}
-
-function renderCases() {
-  var card = $("casesCard");
-  if (metrics.downloadMbps === null) { card.style.display = "none"; return; }
-  card.style.display = "block";
-  $("cases").innerHTML = useCases(metrics).map(function (c) {
-    var cls = c.ok === 2 ? "ok" : c.ok === 1 ? "mid" : "bad";
-    var word = c.ok === 2 ? "流畅" : c.ok === 1 ? "勉强" : "不适合";
-    return '<span class="case ' + cls + '">' + c.name + " · " + word + "</span>";
-  }).join("");
-}
-
-function renderNet() {
-  var rows = [
-    ["公网 IP", netInfo && netInfo.ip ? netInfo.ip : netInfoFailed ? "读取失败" : "读取中…"],
-    ["测速节点", netInfo && netInfo.colo ? "Cloudflare " + netInfo.colo : "—"],
-    ["节点城市", (netInfo && netInfo.city) || "—"],
-    ["国家/地区", (netInfo && netInfo.country) || "—"],
-    ["运营商 ASN", netInfo && netInfo.asn ? "AS" + netInfo.asn : "—"],
-    ["连接类型", conn && conn.effectiveType ? conn.effectiveType.toUpperCase() : "浏览器未提供"],
-    ["浏览器估算下行", conn && conn.downlink ? conn.downlink + " Mbps" : "—"],
-    ["浏览器估算延迟", conn && conn.rtt ? conn.rtt + " ms" : "—"],
-    ["在线状态", navigator.onLine ? "在线" : "离线"]
-  ];
-  $("netInfo").innerHTML = rows.map(function (r) {
-    return '<div class="kv"><dt>' + r[0] + '</dt><dd class="num">' + esc(r[1]) + "</dd></div>";
-  }).join("");
-  $("nodeLine").textContent = "测速节点：Cloudflare 全球网络" +
-    (netInfo && netInfo.colo ? " · 当前节点 " + netInfo.colo : "") +
-    " · 一次完整测速约消耗 50–200 MB 流量";
-}
-
-function renderNodes() {
-  $("nodes").innerHTML = NODE_TARGETS.map(function (t, i) {
-    var st = nodes[i];
-    var color = st.status !== "done" ? "var(--dim)"
-      : st.ms === null ? "var(--accent-bad)"
-      : st.ms <= 80 ? "var(--accent-up)"
-      : st.ms <= 200 ? "var(--accent-warn)" : "var(--accent-bad)";
-    var text = st.status === "testing" ? "…" : st.status === "idle" ? "—"
-      : st.ms === null ? "超时" : fmt(st.ms, 0) + " ms";
-    return "<li><span>" + t.name + '<span class="region">' + t.region + '</span></span>' +
-      '<span class="num" style="color:' + color + '">' + text + "</span></li>";
-  }).join("");
-  var btn = $("nodesBtn");
-  btn.disabled = nodesRunning;
-  btn.innerHTML = nodesRunning ? '<span class="spinner"></span>测试中' : ICONS.playSm + "开始测试";
-}
-
-function chartSvg() {
-  var rows = historyRows.slice().reverse();
-  var w = 640, h = 150, padL = 44, padR = 10, padT = 10, padB = 22;
-  var maxV = 10;
-  rows.forEach(function (r) {
-    maxV = Math.max(maxV, r.downloadMbps, r.uploadMbps || 0);
-  });
-  maxV *= 1.15;
-  function X(i) { return padL + (rows.length <= 1 ? 0 : (i / (rows.length - 1)) * (w - padL - padR)); }
-  function Y(v) { return padT + (1 - v / maxV) * (h - padT - padB); }
-  var s = '<svg id="chart" viewBox="0 0 ' + w + " " + h + '" role="img" aria-label="历史网速趋势图">';
-  [0, 0.5, 1].forEach(function (f) {
-    var y = Y(maxV * f);
-    var val = Math.round(maxV * f);
-    s += '<line x1="' + padL + '" y1="' + y + '" x2="' + (w - padR) + '" y2="' + y + '" stroke="var(--border)" stroke-dasharray="3 3"/>';
-    s += '<text x="' + (padL - 6) + '" y="' + (y + 3) + '" text-anchor="end" font-size="10" fill="var(--dim)" class="num">' + val + "</text>";
-  });
-  function line(key, color) {
-    var pts = [];
-    rows.forEach(function (r, i) {
-      if (r[key] !== null && r[key] !== undefined) pts.push(X(i).toFixed(1) + "," + Y(r[key]).toFixed(1));
-    });
-    if (pts.length < 2) return "";
-    var dots = rows.map(function (r, i) {
-      if (r[key] === null || r[key] === undefined) return "";
-      return '<circle cx="' + X(i) + '" cy="' + Y(r[key]) + '" r="2.5" fill="' + color + '"><title>' +
-        fmt(r[key], 1) + " Mbps</title></circle>";
-    }).join("");
-    return '<polyline points="' + pts.join(" ") + '" fill="none" stroke="' + color + '" stroke-width="2" stroke-linejoin="round"/>' + dots;
-  }
-  s += line("downloadMbps", "var(--accent)");
-  s += line("uploadMbps", "var(--accent-up)");
-  function timeLabel(ts) {
-    var d = new Date(ts);
-    return (d.getMonth() + 1) + "/" + d.getDate() + " " +
-      String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
-  }
-  s += '<text x="' + padL + '" y="' + (h - 6) + '" font-size="10" fill="var(--dim)" class="num">' + timeLabel(rows[0].at) + "</text>";
-  s += '<text x="' + (w - padR) + '" y="' + (h - 6) + '" text-anchor="end" font-size="10" fill="var(--dim)" class="num">' + timeLabel(rows[rows.length - 1].at) + "</text>";
-  s += "</svg>";
-  s += '<div class="legend"><span><i style="background:var(--accent)"></i>下载 Mbps</span>' +
-    '<span><i style="background:var(--accent-up)"></i>上传 Mbps</span></div>';
-  return s;
-}
-
-function renderHistory() {
-  var rows = historyRows;
-  var sub = $("histSub");
-  if (rows.length) {
-    var best = 0, sum = 0;
-    rows.forEach(function (r) { best = Math.max(best, r.downloadMbps); sum += r.downloadMbps; });
-    sub.textContent = "共 " + rows.length + " 次 · 最高下载 " + fmt(best, 0) + " Mbps · 平均 " +
-      fmt(sum / rows.length, 0) + " Mbps · 本次打开期间，刷新后清空";
-  } else {
-    sub.textContent = "本次打开期间的记录，刷新页面后清空";
-  }
-  var clearArea = $("clearArea");
-  if (!rows.length) {
-    clearArea.innerHTML = "";
-  } else if (confirmClear) {
-    clearArea.innerHTML =
-      '<button type="button" class="small-btn danger" id="clearYes" aria-label="确认清空全部历史">确认清空</button>' +
-      '<button type="button" class="small-btn dim" id="clearNo" aria-label="取消清空">取消</button>';
-    $("clearYes").addEventListener("click", function () {
-      historyRows = []; confirmClear = false; renderHistory();
-    });
-    $("clearNo").addEventListener("click", function () { confirmClear = false; renderHistory(); });
-  } else {
-    clearArea.innerHTML = '<button type="button" class="small-btn dim" id="clearBtn" aria-label="清空全部历史记录">' +
-      ICONS.trash + "清空</button>";
-    $("clearBtn").addEventListener("click", function () { confirmClear = true; renderHistory(); });
-  }
-
-  var body = $("historyBody");
-  if (!rows.length) {
-    body.innerHTML = '<p class="empty">还没有测速记录。点上面的「开始测速」，第一次结果会自动记到这里，方便对比网速变化。</p>';
-    return;
-  }
-  var html = "";
-  if (rows.length >= 2) html += '<div id="chartWrap" style="display:block">' + chartSvg() + "</div>";
-  html += '<ul class="history">' + rows.map(function (r, i) {
-    var when = new Date(r.at).toLocaleString("zh-CN");
-    return "<li><div>" +
-      '<div class="hist-main num"><span style="color:var(--accent)">↓ ' + fmt(r.downloadMbps, 1) + "</span>" +
-      '<span style="color:var(--dim);margin:0 6px">/</span>' +
-      '<span style="color:var(--accent-up)">↑ ' + (r.uploadMbps === null ? "—" : fmt(r.uploadMbps, 1)) + "</span>" +
-      '<span style="color:var(--dim);font-size:12px;margin-left:8px">Mbps · ' + fmt(r.pingMs, 0) + " ms" +
-      (r.lossPct > 0 ? " · 丢包 " + fmt(r.lossPct) + "%" : "") + "</span></div>" +
-      '<div class="hist-meta">' + esc(when) +
-      (r.colo ? " · 节点 " + esc(r.colo) : "") +
-      (r.connType ? " · " + esc(r.connType.toUpperCase()) : "") + "</div>" +
-      '</div><button type="button" class="del" data-del="' + i + '" aria-label="删除 ' + esc(when) + ' 的测速记录">' +
-      ICONS.trash + "</button></li>";
-  }).join("") + "</ul>";
-  body.innerHTML = html;
-  Array.prototype.forEach.call(body.querySelectorAll("[data-del]"), function (btn) {
-    btn.addEventListener("click", function () {
-      historyRows.splice(Number(btn.getAttribute("data-del")), 1);
-      renderHistory();
-    });
-  });
-}
-
-function renderMainBtn() {
-  var btn = $("mainBtn");
-  if (running()) {
-    btn.className = "btn-main stop";
-    btn.setAttribute("aria-label", "停止测速");
-    btn.innerHTML = ICONS.square + "停止";
-  } else {
-    btn.className = "btn-main";
-    btn.setAttribute("aria-label", "开始全面测速");
-    btn.innerHTML = ICONS.play + (phase === "done" ? "再测一次" : "开始测速");
-  }
-  var copy = $("copyBtn");
-  if (phase === "done") {
-    copy.className = "btn-ghost show";
-    copy.innerHTML = (copied ? ICONS.check : ICONS.copy) + (copied ? "已复制" : "复制结果");
-  } else {
-    copy.className = "btn-ghost";
-  }
-}
-
-function render() {
-  renderGauge(); renderSteps(); renderStatus(); renderTiles();
-  renderCases(); renderNet(); renderNodes(); renderMainBtn();
-}
-
-/* ---------- actions ---------- */
-function pushSample(v) {
-  liveSpeed = v;
-  samples.push(v);
-  if (samples.length > 240) samples = samples.slice(-200);
-  renderGauge();
-  renderSpark();
-}
-
-function stop() {
-  if (abortCtrl) abortCtrl.abort();
-  abortCtrl = null;
-  phase = "idle"; liveSpeed = 0;
+function render(){
+ renderOverview();
+ const list=filtered();
+ const byZone=ZONES.map(zone=>({zone,items:sortItems(list.filter(it=>it.zone===zone.id))}))
+                   .filter(g=>g.items.length);
+ $("resultLine").textContent=list.length===items.length
+  ?`共 ${items.length} 条 · 区内按 S→A→B→C、同级按更新时间新→旧`
+  :`筛选出 ${list.length} / ${items.length} 条 · 仍按专区分区展示`;
+ const hot=sortItems(list.filter(it=>it.grade==="S"||it.grade==="A"));
+ $("zoneNav").innerHTML=(hot.length?`<a href="#hot">🔥 重要羊毛 <b>${hot.length}</b></a>`:"")+byZone.map(({zone,items:zi})=>
+  `<a href="#zone-${esc(zone.id)}">${esc(zone.name)} <b>${zi.length}</b></a>`).join("");
+ const hotHtml=hot.length?`
+  <section class="hot" id="hot">
+   <div class="zone-head"><h2>🔥 重要羊毛</h2><span class="count">${hot.length} 条</span><span class="hint">S 级 + A 级优先看 · 按等级和更新时间排序</span></div>
+   <div class="grid">${hot.map(it=>card(it,true)).join("")}</div>
+  </section>`:"";
+ $("main").innerHTML=byZone.length?hotHtml+byZone.map(({zone,items:zi})=>`
+  <section class="zone" id="zone-${esc(zone.id)}">
+   <div class="zone-head"><h2>${esc(zone.name)}</h2><span class="count">${zi.length} 条</span><span class="hint">${esc(zone.hint)}</span></div>
+   <div class="grid">${zi.map(card).join("")}</div>
+  </section>`).join("")
+  :'<div class="empty">没有符合条件的羊毛 😢<br>放宽筛选试试。</div>';
+ document.querySelectorAll("button[data-id]").forEach(b=>b.onclick=()=>{
+  const id=b.dataset.id;
+  claimed.has(id)?claimed.delete(id):claimed.add(id);
+  localStorage.setItem("ym-claimed",JSON.stringify([...claimed]));
   render();
+ });
 }
-
-function fail(ctrl, e) {
-  if (ctrl.signal.aborted) return;
-  errorMsg = e instanceof Error ? e.message : "测速失败，请检查网络后重试";
-  phase = "error"; liveSpeed = 0;
-  render();
-}
-
-function runFull() {
-  if (running()) return;
-  var ctrl = new AbortController();
-  abortCtrl = ctrl;
-  errorMsg = null; copied = false;
-  metrics = { pingMs: null, jitterMs: null, lossPct: null, downloadMbps: null, uploadMbps: null };
-  samples = []; liveSpeed = 0;
-  var info = null;
-
-  phase = "latency"; render();
-  measureLatency(ctrl.signal)
-    .then(function (lat) {
-      metrics.pingMs = lat.pingMs; metrics.jitterMs = lat.jitterMs; metrics.lossPct = lat.lossPct;
-      if (lat.meta.ip || lat.meta.colo) info = lat.meta;
-      phase = "download"; samples = []; render();
-      return measureDownload({ durationMs: 10000, streams: 4, signal: ctrl.signal, onSample: pushSample });
-    })
-    .then(function (dl) {
-      metrics.downloadMbps = dl.mbps;
-      if (dl.meta.ip || dl.meta.colo) info = dl.meta;
-      liveSpeed = 0;
-      phase = "upload"; samples = []; render();
-      return measureUpload({ durationMs: 8000, streams: 4, signal: ctrl.signal, onSample: pushSample });
-    })
-    .then(function (ul) {
-      metrics.uploadMbps = ul.mbps;
-      liveSpeed = 0;
-      if (info) { netInfo = info; netInfoFailed = false; }
-      phase = "done";
-      historyRows.unshift({
-        at: Date.now(),
-        downloadMbps: metrics.downloadMbps || 0,
-        uploadMbps: metrics.uploadMbps,
-        pingMs: metrics.pingMs || 0,
-        jitterMs: metrics.jitterMs || 0,
-        lossPct: metrics.lossPct || 0,
-        colo: info ? info.colo : null,
-        connType: conn && conn.effectiveType ? conn.effectiveType : null
-      });
-      render(); renderHistory();
-    })
-    .catch(function (e) { fail(ctrl, e); });
-}
-
-function runSingle(kind) {
-  if (running()) return;
-  var ctrl = new AbortController();
-  abortCtrl = ctrl;
-  errorMsg = null; copied = false;
-  var job;
-  if (kind === "latency") {
-    phase = "latency"; render();
-    job = measureLatency(ctrl.signal).then(function (lat) {
-      metrics.pingMs = lat.pingMs; metrics.jitterMs = lat.jitterMs; metrics.lossPct = lat.lossPct;
-      if (lat.meta.ip || lat.meta.colo) { netInfo = lat.meta; netInfoFailed = false; }
-    });
-  } else if (kind === "download") {
-    phase = "download"; samples = []; render();
-    job = measureDownload({ durationMs: 10000, streams: 4, signal: ctrl.signal, onSample: pushSample })
-      .then(function (dl) {
-        metrics.downloadMbps = dl.mbps;
-        if (dl.meta.ip || dl.meta.colo) { netInfo = dl.meta; netInfoFailed = false; }
-      });
-  } else {
-    phase = "upload"; samples = []; render();
-    job = measureUpload({ durationMs: 8000, streams: 4, signal: ctrl.signal, onSample: pushSample })
-      .then(function (ul) { metrics.uploadMbps = ul.mbps; });
-  }
-  job.then(function () {
-    liveSpeed = 0; phase = "done"; render();
-  }).catch(function (e) { fail(ctrl, e); });
-}
-
-function runNodes() {
-  if (nodesRunning) return;
-  nodesRunning = true;
-  nodes = NODE_TARGETS.map(function () { return { status: "testing", ms: null }; });
-  renderNodes();
-  var jobs = NODE_TARGETS.map(function (t, i) {
-    return measureNode(t).then(function (ms) {
-      nodes[i] = { status: "done", ms: ms };
-      renderNodes();
-    });
-  });
-  Promise.all(jobs).then(function () { nodesRunning = false; renderNodes(); });
-}
-
-function copyResult() {
-  var lines = [
-    "网络测速 · xiao.abc.sd",
-    "下载：" + fmt(metrics.downloadMbps, 2) + " Mbps",
-    "上传：" + (metrics.uploadMbps === null ? "测不了/未测" : fmt(metrics.uploadMbps, 2) + " Mbps"),
-    "延迟：" + fmt(metrics.pingMs) + " ms · 抖动：" + fmt(metrics.jitterMs) + " ms · 丢包：" + fmt(metrics.lossPct) + "%",
-    netInfo && netInfo.colo ? "测速节点：Cloudflare " + netInfo.colo + (netInfo.city ? "（" + netInfo.city + "）" : "") : "",
-    netInfo && netInfo.ip ? "公网 IP：" + netInfo.ip : "",
-    "时间：" + new Date().toLocaleString("zh-CN")
-  ].filter(Boolean);
-  var text = lines.join("\n");
-  function done() {
-    copied = true; renderMainBtn();
-    setTimeout(function () { copied = false; renderMainBtn(); }, 1800);
-  }
-  function fallback() {
-    var ta = document.createElement("textarea");
-    ta.value = text;
-    ta.style.position = "fixed"; ta.style.opacity = "0";
-    document.body.appendChild(ta);
-    ta.select();
-    var ok = false;
-    try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
-    document.body.removeChild(ta);
-    if (ok) done();
-    else { errorMsg = "复制失败：当前环境不允许访问剪贴板"; phase = "error"; render(); }
-  }
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(text).then(done, fallback);
-  } else {
-    fallback();
-  }
-}
-
-$("mainBtn").addEventListener("click", function () { running() ? stop() : runFull(); });
-$("copyBtn").addEventListener("click", copyResult);
-$("nodesBtn").addEventListener("click", runNodes);
-window.addEventListener("online", renderNet);
-window.addEventListener("offline", renderNet);
-
-render();
-renderHistory();
-
-/* network info on load */
-(function () {
-  var ctrl = new AbortController();
-  fetchNetInfo(ctrl.signal).then(function (info) {
-    netInfo = info; renderNet();
-  }).catch(function () {
-    netInfoFailed = true; renderNet();
-  });
-})();
+["grade","zone","noBind","noReal","hideClaimed"].forEach(id=>$(id).addEventListener("input",render));
+fetch("data.json").then(r=>{if(!r.ok)throw new Error(r.status);return r.json();}).then(d=>{
+ items=d.items||[];updatedAt=d.updatedAt||"";note=d.note||"";
+ render();
+}).catch(()=>{$("main").innerHTML='<div class="empty">data.json 加载失败，请确认与 index.html 同目录部署。</div>';});
 </script>
 </body>
 </html>
