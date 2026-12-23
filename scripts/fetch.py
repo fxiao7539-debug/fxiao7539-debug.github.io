@@ -19,23 +19,45 @@ DATA = os.path.join(ROOT, "data.json")
 CST = timezone(timedelta(hours=8))
 
 # 公开 RSS 来源：在此增删即可扩展（填真实可用的公开订阅地址）
-SOURCES_RSS = [
-    # {"name": "示例来源", "url": "https://example.com/feed.xml", "zone": "other-limited"},
+# 羊毛雷达公开开放接口（订阅页明示 RSS/JSON 可用于自建应用，CORS 开放）：
+# http://icb.qd.je/subscribe.php ；其数据聚合线报酷/什么值得买/0818团等公开线报，
+# 每条带活动直达 url。按分类抓取并映射到本站六专区。
+ICB = "http://icb.qd.je/api.php?action=deals&limit=40"
+SOURCES_RSS = []  # 同源 RSS 与 JSON 重复，实测 JSON 字段更全（价格/分类/发布时间），故只用 JSON
+# 公开 JSON 来源（type: icb=羊毛雷达 deals 接口 / v2ex=V2EX 官方节点接口）
+SOURCES_WEB = [
+    {"name": "羊毛雷达·银行支付", "type": "icb", "url": ICB + "&cat=bank", "zone": "pay-bank"},
+    {"name": "羊毛雷达·会员影音", "type": "icb", "url": ICB + "&cat=vip", "zone": "media-member"},
+    {"name": "羊毛雷达·全部线报", "type": "icb", "url": ICB.replace("limit=40", "limit=60")},
+    {"name": "羊毛雷达·京东", "type": "icb", "url": ICB + "&cat=jd", "zone": "shop-food"},
+    {"name": "羊毛雷达·淘宝天猫", "type": "icb", "url": ICB + "&cat=taobao", "zone": "shop-food"},
+    {"name": "羊毛雷达·拼多多", "type": "icb", "url": ICB + "&cat=pdd", "zone": "shop-food"},
+    {"name": "羊毛雷达·外卖出行", "type": "icb", "url": ICB + "&cat=food", "zone": "shop-food"},
+    {"name": "羊毛雷达·免费实物", "type": "icb", "url": ICB + "&cat=free", "zone": "other-limited"},
+    {"name": "羊毛雷达·话费流量", "type": "icb", "url": ICB + "&cat=phone", "zone": "other-limited"},
+    {"name": "羊毛雷达·大模型", "type": "icb", "url": ICB + "&q=" + urllib.request.quote("大模型"), "zone": "ai-cloud"},
+    {"name": "羊毛雷达·打车", "type": "icb", "url": ICB + "&q=" + urllib.request.quote("打车"), "zone": "travel-local"},
+    {"name": "羊毛雷达·机票", "type": "icb", "url": ICB + "&q=" + urllib.request.quote("机票"), "zone": "travel-local"},
+    {"name": "羊毛雷达·酒店", "type": "icb", "url": ICB + "&q=" + urllib.request.quote("酒店"), "zone": "travel-local"},
+    {"name": "V2EX·免费赠送", "type": "v2ex", "url": "https://www.v2ex.com/api/topics/show.json?node_name=free"},
+    {"name": "V2EX·deals", "type": "v2ex", "url": "https://www.v2ex.com/api/topics/show.json?node_name=deals"},
 ]
-# 公开网页来源（预留）：需按站点结构写解析，默认不启用，避免乱抓
-SOURCES_WEB = []
+CAT_ZONE = {"bank": "pay-bank", "vip": "media-member", "game": "media-member",
+            "jd": "shop-food", "taobao": "shop-food", "pdd": "shop-food",
+            "food": "shop-food", "free": "other-limited", "phone": "other-limited",
+            "other": "other-limited"}
 # 搜索 API（预留）：在 GitHub Secrets 配置 SEARCH_API_KEY 后启用
 SEARCH_QUERIES = ["免费额度 新用户", "立减金 活动", "会员 首月优惠", "外卖 满减券"]
 
 ZONE_KEYWORDS = {
-    "ai-cloud": ["AI", "大模型", "云服务器", "API额度", "token"],
-    "pay-bank": ["银行", "信用卡", "支付", "立减金", "红包"],
-    "shop-food": ["外卖", "电商", "满减", "优惠券", "购物"],
-    "media-member": ["会员", "视频", "音乐", "影音"],
-    "travel-local": ["打车", "机票", "酒店", "出行", "门票"],
+    "ai-cloud": ["大模型", "云服务器", "API额度", "token", "AI会员", "AI工具"],
+    "travel-local": ["打车", "机票", "酒店", "火车票", "门票", "出行券"],
+    "pay-bank": ["银行", "信用卡", "立减金", "支付红包", "云闪付"],
+    "media-member": ["会员", "视频", "音乐", "影音", "黑胶"],
+    "shop-food": ["外卖", "满减", "优惠券", "京东", "淘宝", "拼多多"],
 }
-BIND_WORDS = ["绑卡", "绑定银行卡", "开通自动续费", "首月"]
-REAL_WORDS = ["实名", "身份证", "实名认证"]
+BIND_WORDS = ["绑卡", "绑定银行卡", "开通自动续费", "首月", "储蓄卡", "信用卡", "银行卡", "建行", "工行", "农行", "中行", "交行", "招行", "浦发", "民生", "云闪付"]
+REAL_WORDS = ["实名", "身份证", "实名认证", "储蓄卡", "信用卡", "开户"]
 
 def guess_zone(text, default="other-limited"):
     for zone, words in ZONE_KEYWORDS.items():
@@ -50,7 +72,7 @@ def flags(text):
 def grade(text, bind, real):
     """分级规则：价值词加分，门槛（绑卡/实名）扣分。"""
     score = 0
-    for word, pts in [("免费", 3), ("立减", 2), ("大额", 2), ("新用户", 1),
+    for word, pts in [("免费", 3), ("立减", 2), ("大额", 2), ("0元", 3), ("白嫖", 3), ("红包", 1), ("新用户", 1), ("受邀", 1), ("领", 1),
                       ("限时", 1), ("抽奖", -1), ("首月", -1)]:
         if word in text:
             score += pts
@@ -58,16 +80,29 @@ def grade(text, bind, real):
     if real: score -= 1
     return "S" if score >= 4 else "A" if score >= 2 else "B" if score >= 0 else "C"
 
-def make_item(title, desc, url, source, zone=None):
+def valid_url(url):
+    """只保留真实可点的活动/领取直达链接：http(s) 且不是站点首页/搜索页。"""
+    url = (url or "").strip()
+    if not re.match(r"https?://[^/\s]+", url):
+        return False
+    rest = re.sub(r"https?://[^/]+", "", url)
+    if rest in ("", "/"):
+        return False
+    if re.search(r"/(search|so|s)([/?#]|$)", rest):
+        return False
+    return True
+
+def make_item(title, desc, url, source, zone=None, published=None, platform=None):
     text = title + " " + desc
     bind, real = flags(text)
     uid = hashlib.sha1((title.strip() + url.strip()).encode()).hexdigest()[:12]
     return {"id": uid, "zone": zone or guess_zone(text),
-            "grade": grade(text, bind, real), "title": title.strip(),
-            "desc": desc.strip()[:200], "platform": source,
+            "grade": grade(title, bind, real), "title": title.strip(),
+            "desc": re.sub(r"\s+", " ", desc).strip()[:200],
+            "platform": platform or source,
             "bindCard": bind, "realName": real, "expires": "",
             "source": source, "url": url.strip(), "example": False,
-            "updatedAt": datetime.now(CST).isoformat(timespec="seconds")}
+            "updatedAt": published or datetime.now(CST).isoformat(timespec="seconds")}
 
 def fetch_rss(src):
     req = urllib.request.Request(src["url"], headers={"User-Agent": "yangmao-qingbaoju/1.0"})
@@ -78,8 +113,47 @@ def fetch_rss(src):
         t = node.findtext("title") or ""
         d = re.sub(r"<[^>]+>", "", node.findtext("description") or "")
         link = node.findtext("link") or ""
-        if t:
-            items.append(make_item(t, d, link, src["name"], src.get("zone")))
+        if t and valid_url(link):
+            pub = node.findtext("pubDate") or None
+            if pub:
+                try:
+                    from email.utils import parsedate_to_datetime
+                    pub = parsedate_to_datetime(pub).astimezone(CST).isoformat(timespec="seconds")
+                except Exception:
+                    pub = None
+            items.append(make_item(t, d, link, src["name"], src.get("zone"), pub))
+    return items
+
+def fetch_json(src):
+    req = urllib.request.Request(src["url"], headers={"User-Agent": "yangmao-qingbaoju/1.0"})
+    with urllib.request.urlopen(req, timeout=25) as r:
+        data = json.load(r)
+    items = []
+    if src["type"] == "icb":
+        for it in data.get("items", []):
+            url = it.get("url", "")
+            if not it.get("title") or not valid_url(url):
+                continue  # 抓不到直达链接的条目丢弃
+            cat = (it.get("category") or {}).get("slug", "")
+            zone = src.get("zone") or guess_zone(it["title"] + " " + (it.get("content") or ""),
+                                                 CAT_ZONE.get(cat, "other-limited"))
+            desc = it.get("content") or ""
+            if it.get("price"):
+                desc = f"价格 {it['price']} 元。" + desc
+            origin = (it.get("source") or {}).get("name", "")
+            items.append(make_item(it["title"], desc, url,
+                                   f"羊毛雷达·{origin}" if origin else "羊毛雷达",
+                                   zone, it.get("published"),
+                                   platform=origin or "羊毛雷达"))
+    elif src["type"] == "v2ex":
+        for it in data:
+            url = it.get("url", "")
+            if not it.get("title") or not valid_url(url):
+                continue
+            published = datetime.fromtimestamp(it["created"], CST).isoformat(timespec="seconds") if it.get("created") else None
+            items.append(make_item(it["title"], it.get("content", ""), url,
+                                   src["name"], src.get("zone"), published,
+                                   platform="V2EX"))
     return items
 
 def fetch_search_api():
@@ -107,6 +181,13 @@ def main():
             collected += fetch_rss(src)
         except Exception as e:
             errors.append(f"RSS {src.get('name')}: {e}")
+    for src in SOURCES_WEB:
+        try:
+            got = fetch_json(src)
+            print(f"{src['name']}: {len(got)} 条")
+            collected += got
+        except Exception as e:
+            errors.append(f"JSON {src.get('name')}: {e}")
     try:
         collected += fetch_search_api()
     except Exception as e:
@@ -120,12 +201,19 @@ def main():
         print("本轮无新数据（来源未配置或全部失败），保留旧 data.json 不清空。")
         for e in errors: print(" -", e)
         return 0
+    # 每专区最多保留 25 条（按时间新->旧截断），避免单区刷屏
+    items.sort(key=lambda x: x.get("updatedAt", ""), reverse=True)
+    capped, per_zone = [], {}
+    for it in items:
+        if per_zone.get(it["zone"], 0) < 25:
+            capped.append(it); per_zone[it["zone"]] = per_zone.get(it["zone"], 0) + 1
+    items = capped
     order = {"S": 0, "A": 1, "B": 2, "C": 3}
     # 区内展示顺序与前端一致：等级 S>A>B>C，同级更新时间新->旧
     items.sort(key=lambda x: x.get("updatedAt", ""), reverse=True)
     items.sort(key=lambda x: order.get(x["grade"], 9))
     payload = {"updatedAt": datetime.now(CST).strftime("%Y-%m-%d %H:%M 北京时间"),
-               "note": f"每小时自动更新 · 本轮 {len(items)} 条",
+               "note": f"每小时自动更新 · 本轮 {len(items)} 条 · 来源：羊毛雷达公开接口/V2EX 官方接口，领取前以活动页为准",
                "items": items}
     with open(DATA, "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, indent=2)
