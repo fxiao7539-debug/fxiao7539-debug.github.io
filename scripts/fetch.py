@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""羊毛情报局 · 每小时抓取脚本（24 小时滚动搜集）。
+"""羊毛情报局 · 抓取脚本（24 小时滚动搜集，只推送最近 3 小时）。
 
 设计：
 - 多来源：公开 RSS（SOURCES_RSS）、公开网页（SOURCES_WEB，预留）、
@@ -7,8 +7,10 @@
 - 去重：按归一化标题+链接哈希去重。
 - 分级：规则打分 -> S/A/B/C（见 grade()）。
 - 标注：关键词判断是否绑卡/实名（见 flags()）。
-- 容错：任一来源失败只跳过该来源；全部失败或结果为空时保留旧 data.json，
-  绝不清空、不伪造数据。
+- 时间：以来源发布时间（链接对应条目的时间字段）为准，只保留最近 3 小时，
+  超时或时间解析不了的条目直接丢弃（宁缺毋滥）。
+- 容错：任一来源失败只跳过该来源；全部来源失败时保留旧 data.json
+  （前端另有 3 小时过滤兜底），不伪造数据。
 用法：python3 scripts/fetch.py
 """
 import hashlib, json, os, re, sys, urllib.request, xml.etree.ElementTree as ET
@@ -17,6 +19,66 @@ from datetime import datetime, timezone, timedelta
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "data.json")
 CST = timezone(timedelta(hours=8))
+WINDOW = timedelta(hours=3)          # 只推送最近 3 小时
+FUTURE_SKEW = timedelta(minutes=10)  # 容忍来源时钟略快，超出视为异常丢弃
+
+def parse_time(value):
+    """把各来源的时间字段解析为带时区 datetime；解析不了返回 None。
+
+    兼容：ISO 8601（含 Z / +08:00 / 无时区按北京时间）、
+    'YYYY-MM-DD HH:MM[:SS]'、'YYYY/MM/DD HH:MM'、RFC 2822（RSS pubDate）、
+    epoch 秒/毫秒、相对时间（x分钟前 / x小时前 / 刚刚）。
+    只有日期没有时刻的无法判断是否在 3 小时内，按解析失败处理。
+    """
+    if value is None or value == "":
+        return None
+    if isinstance(value, (int, float)):
+        ts = value / 1000 if value > 1e11 else value
+        try:
+            return datetime.fromtimestamp(ts, CST)
+        except (OverflowError, OSError, ValueError):
+            return None
+    text = str(value).strip()
+    if not text:
+        return None
+    if text.isdigit():
+        return parse_time(int(text))
+    now = datetime.now(CST)
+    if text in ("刚刚", "刚才"):
+        return now
+    m = re.fullmatch(r"(\d+)\s*(分钟|小时|天)前", text)
+    if m:
+        n, unit = int(m.group(1)), m.group(2)
+        return now - {"分钟": timedelta(minutes=n), "小时": timedelta(hours=n),
+                      "天": timedelta(days=n)}[unit]
+    if re.fullmatch(r"\d{4}[-/]\d{1,2}[-/]\d{1,2}", text):
+        return None  # 只有日期没时刻，无法判断是否在 3 小时内
+    # ISO 8601
+    try:
+        dt = datetime.fromisoformat(text.replace("Z", "+00:00").replace("/", "-"))
+        return dt.replace(tzinfo=CST) if dt.tzinfo is None else dt.astimezone(CST)
+    except ValueError:
+        pass
+    for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M", "%Y年%m月%d日 %H:%M"):
+        try:
+            return datetime.strptime(text, fmt).replace(tzinfo=CST)
+        except ValueError:
+            continue
+    try:  # RFC 2822，如 RSS pubDate
+        from email.utils import parsedate_to_datetime
+        dt = parsedate_to_datetime(text)
+        if dt is not None:
+            return dt.replace(tzinfo=CST) if dt.tzinfo is None else dt.astimezone(CST)
+    except (TypeError, ValueError):
+        pass
+    return None
+
+def is_recent(dt, now=None):
+    """发布时间是否在最近 3 小时内（按链接对应条目的时间算）。"""
+    if dt is None:
+        return False
+    now = now or datetime.now(CST)
+    return now - WINDOW <= dt <= now + FUTURE_SKEW
 
 # 公开 RSS 来源：在此增删即可扩展（填真实可用的公开订阅地址）
 # 羊毛雷达公开开放接口（订阅页明示 RSS/JSON 可用于自建应用，CORS 开放）：
@@ -93,6 +155,9 @@ def valid_url(url):
     return True
 
 def make_item(title, desc, url, source, zone=None, published=None, platform=None):
+    pub_dt = parse_time(published)
+    if not is_recent(pub_dt):
+        return None  # 超过 3 小时或时间解析不了：不推送
     text = title + " " + desc
     bind, real = flags(text)
     uid = hashlib.sha1((title.strip() + url.strip()).encode()).hexdigest()[:12]
@@ -102,7 +167,7 @@ def make_item(title, desc, url, source, zone=None, published=None, platform=None
             "platform": platform or source,
             "bindCard": bind, "realName": real, "expires": "",
             "source": source, "url": url.strip(), "example": False,
-            "updatedAt": published or datetime.now(CST).isoformat(timespec="seconds")}
+            "updatedAt": pub_dt.isoformat(timespec="seconds")}
 
 def fetch_rss(src):
     req = urllib.request.Request(src["url"], headers={"User-Agent": "yangmao-qingbaoju/1.0"})
@@ -114,14 +179,10 @@ def fetch_rss(src):
         d = re.sub(r"<[^>]+>", "", node.findtext("description") or "")
         link = node.findtext("link") or ""
         if t and valid_url(link):
-            pub = node.findtext("pubDate") or None
-            if pub:
-                try:
-                    from email.utils import parsedate_to_datetime
-                    pub = parsedate_to_datetime(pub).astimezone(CST).isoformat(timespec="seconds")
-                except Exception:
-                    pub = None
-            items.append(make_item(t, d, link, src["name"], src.get("zone"), pub))
+            pub = node.findtext("pubDate") or node.findtext("date") or None
+            it = make_item(t, d, link, src["name"], src.get("zone"), pub)
+            if it:
+                items.append(it)
     return items
 
 def fetch_json(src):
@@ -141,19 +202,22 @@ def fetch_json(src):
             if it.get("price"):
                 desc = f"价格 {it['price']} 元。" + desc
             origin = (it.get("source") or {}).get("name", "")
-            items.append(make_item(it["title"], desc, url,
-                                   f"羊毛雷达·{origin}" if origin else "羊毛雷达",
-                                   zone, it.get("published"),
-                                   platform=origin or "羊毛雷达"))
+            item = make_item(it["title"], desc, url,
+                             f"羊毛雷达·{origin}" if origin else "羊毛雷达",
+                             zone, it.get("published") or it.get("time") or it.get("created"),
+                             platform=origin or "羊毛雷达")
+            if item:
+                items.append(item)
     elif src["type"] == "v2ex":
         for it in data:
             url = it.get("url", "")
             if not it.get("title") or not valid_url(url):
                 continue
-            published = datetime.fromtimestamp(it["created"], CST).isoformat(timespec="seconds") if it.get("created") else None
-            items.append(make_item(it["title"], it.get("content", ""), url,
-                                   src["name"], src.get("zone"), published,
-                                   platform="V2EX"))
+            item = make_item(it["title"], it.get("content", ""), url,
+                             src["name"], src.get("zone"), it.get("created"),
+                             platform="V2EX")
+            if item:
+                items.append(item)
     return items
 
 def fetch_search_api():
@@ -170,22 +234,25 @@ def fetch_search_api():
         with urllib.request.urlopen(req, timeout=20) as r:
             data = json.load(r)
         for hit in data.get("results", []):
-            items.append(make_item(hit.get("title", ""), hit.get("snippet", ""),
-                                   hit.get("url", ""), "搜索API"))
+            item = make_item(hit.get("title", ""), hit.get("snippet", ""),
+                             hit.get("url", ""), "搜索API",
+                             published=hit.get("published") or hit.get("date") or hit.get("time"))
+            if item:
+                items.append(item)
     return items
 
 def main():
-    collected, errors = [], []
+    collected, errors, ok_sources = [], [], 0
     for src in SOURCES_RSS:
         try:
-            collected += fetch_rss(src)
+            collected += fetch_rss(src); ok_sources += 1
         except Exception as e:
             errors.append(f"RSS {src.get('name')}: {e}")
     for src in SOURCES_WEB:
         try:
             got = fetch_json(src)
-            print(f"{src['name']}: {len(got)} 条")
-            collected += got
+            print(f"{src['name']}: {len(got)} 条（最近3小时内）")
+            collected += got; ok_sources += 1
         except Exception as e:
             errors.append(f"JSON {src.get('name')}: {e}")
     try:
@@ -197,8 +264,10 @@ def main():
     for it in collected:
         if it["id"] not in seen:
             seen.add(it["id"]); items.append(it)
-    if not items:
-        print("本轮无新数据（来源未配置或全部失败），保留旧 data.json 不清空。")
+    # 再过滤一遍（抓取到写入之间也可能跨过 3 小时线）
+    items = [it for it in items if is_recent(parse_time(it.get("updatedAt")))]
+    if not items and not ok_sources:
+        print("全部来源失败，保留旧 data.json（前端 3 小时过滤兜底）。")
         for e in errors: print(" -", e)
         return 0
     # 每专区最多保留 25 条（按时间新->旧截断），避免单区刷屏
@@ -213,11 +282,11 @@ def main():
     items.sort(key=lambda x: x.get("updatedAt", ""), reverse=True)
     items.sort(key=lambda x: order.get(x["grade"], 9))
     payload = {"updatedAt": datetime.now(CST).strftime("%Y-%m-%d %H:%M 北京时间"),
-               "note": f"每小时自动更新 · 本轮 {len(items)} 条 · 来源：羊毛雷达公开接口/V2EX 官方接口，领取前以活动页为准",
+               "note": f"只展示最近3小时 · 本轮 {len(items)} 条 · 来源：羊毛雷达公开接口/V2EX 官方接口，领取前以活动页为准",
                "items": items}
     with open(DATA, "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, indent=2)
-    print(f"已更新 data.json：{len(items)} 条")
+    print(f"已更新 data.json：{len(items)} 条（只含最近3小时）")
     return 0
 
 if __name__ == "__main__":
