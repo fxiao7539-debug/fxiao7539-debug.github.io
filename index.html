@@ -43,7 +43,7 @@ main{padding:4px 0 44px}
 .card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--border);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:9px}
 .card.claimed{opacity:.52}
 .card-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.grade{font-weight:800;color:#111;font-size:13px;padding:3px 11px;border-radius:999px}
+.grade{font-weight:800;border:0;cursor:pointer;font-family:inherit;color:#111;font-size:13px;padding:3px 11px;border-radius:999px}
 .grade-S{background:#f2c14e}.grade-A{background:#7ee08a}.grade-B{background:#7ec8e0}.grade-C{background:#c9ced6}
 .tag{font-size:12px;padding:3px 9px;border-radius:999px;border:1px solid var(--border)}
 .warn{color:var(--warn);border-color:#5a3530}.ok{color:var(--ok);border-color:#2f5236}
@@ -75,6 +75,11 @@ footer{padding:0 0 30px;color:var(--muted);font-size:12px;line-height:1.75}
  select{flex:1}
  .zone-head h2{font-size:18px}
 }
+html{scroll-behavior:smooth}
+.stat.clickable{cursor:pointer}
+.stat.clickable:hover{outline:2px solid #f2c14e}
+section.grade-zone{scroll-margin-top:130px}
+section.zone,section.hot{scroll-margin-top:130px}
 </style>
 </head>
 <body>
@@ -100,7 +105,7 @@ footer{padding:0 0 30px;color:var(--muted);font-size:12px;line-height:1.75}
 
 <nav class="zone-nav" id="zoneNav" aria-label="专区导航"></nav>
 <main id="main"><div class="empty">加载中…</div></main>
-<footer>说明：数据由自动抓取脚本每小时更新；标注「示例」的是占位示例，不代表真实活动。领取前请到官方页面核对绑卡 / 实名 / 有效期，谨防诈骗，不要向陌生人提供验证码与密码。</footer>
+<footer>说明：数据由自动抓取脚本每小时更新；数据来自公开线报接口聚合。领取前请到官方页面核对绑卡 / 实名 / 有效期，谨防诈骗，不要向陌生人提供验证码与密码。</footer>
 </div>
 <script>
 const ZONES=[
@@ -134,10 +139,10 @@ function renderOverview(){
  const c=g=>items.filter(i=>i.grade===g).length;
  $("overview").innerHTML=
   `<div class="stat"><div class="num">${items.length}</div><div class="lab">羊毛总数</div></div>
-   <div class="stat s"><div class="num">${c("S")}</div><div class="lab">S 级 · 必薅</div></div>
-   <div class="stat a"><div class="num">${c("A")}</div><div class="lab">A 级</div></div>
-   <div class="stat b"><div class="num">${c("B")}</div><div class="lab">B 级</div></div>
-   <div class="stat c"><div class="num">${c("C")}</div><div class="lab">C 级</div></div>
+   <div class="stat s clickable" role="button" tabindex="0" title="点击只看 S 级" onclick="goGrade(\'S\')"><div class="num">${c("S")}</div><div class="lab">S 级 · 必薅 · 点击查看</div></div>
+   <div class="stat a clickable" role="button" tabindex="0" title="点击只看 A 级" onclick="goGrade(\'A\')"><div class="num">${c("A")}</div><div class="lab">A 级 · 点击查看</div></div>
+   <div class="stat b clickable" role="button" tabindex="0" title="点击只看 B 级" onclick="goGrade(\'B\')"><div class="num">${c("B")}</div><div class="lab">B 级 · 点击查看</div></div>
+   <div class="stat c clickable" role="button" tabindex="0" title="点击只看 C 级" onclick="goGrade(\'C\')"><div class="num">${c("C")}</div><div class="lab">C 级 · 点击查看</div></div>
    <div class="stat wide"><div class="num">${esc(updatedAt||"未知")}</div><div class="lab">最近更新${note?" · "+esc(note):""}</div></div>`;
 }
 function filtered(){
@@ -155,7 +160,7 @@ function card(it,hot){
  const isClaimed=claimed.has(it.id);
  return `<article class="card${hot?" hot-card":""}${isClaimed?" claimed":""}">
   <div class="card-top">
-   <span class="grade grade-${esc(it.grade)}">${esc(it.grade)} 级</span>
+   <button class="grade grade-${esc(it.grade)}" title="点击只看 ${esc(it.grade)} 级" onclick="goGrade('${esc(it.grade)}')">${esc(it.grade)} 级</button>
    <span class="tag ${it.bindCard?"warn":"ok"}">${it.bindCard?"⚠️ 需绑卡":"✅ 不绑卡"}</span>
    <span class="tag ${it.realName?"warn":"ok"}">${it.realName?"⚠️ 需实名":"✅ 不实名"}</span>
    ${it.example?'<span class="tag ex">示例</span>':""}
@@ -174,6 +179,14 @@ function card(it,hot){
   </div>
  </article>`;
 }
+function goGrade(g){
+ $("grade").value=g;
+ render();
+ history.replaceState(null,"",g?"#grade-"+g:"#");
+ const el=g?document.getElementById("grade-"+g):null;
+ if(el)el.scrollIntoView({behavior:"smooth",block:"start"});
+ else if(!g)window.scrollTo({top:0,behavior:"smooth"});
+}
 function render(){
  renderOverview();
  const list=filtered();
@@ -190,7 +203,13 @@ function render(){
    <div class="zone-head"><h2>🔥 重要羊毛</h2><span class="count">${hot.length} 条</span><span class="hint">S 级 + A 级优先看 · 按等级和更新时间排序</span></div>
    <div class="grid">${hot.map(it=>card(it,true)).join("")}</div>
   </section>`:"";
- $("main").innerHTML=byZone.length?hotHtml+byZone.map(({zone,items:zi})=>`
+ const gv=$("grade").value;
+ const gradeHtml=gv&&list.length?`
+  <section class="grade-zone" id="grade-${esc(gv)}">
+   <div class="zone-head"><h2>${esc(gv)} 级专区</h2><span class="count">${list.length} 条</span><span class="hint">只展示 ${esc(gv)} 级 · <a href="#" onclick="goGrade('');return false">查看全部等级</a></span></div>
+   <div class="grid">${sortItems(list).map(it=>card(it,gv==="S"||gv==="A")).join("")}</div>
+  </section>`:"";
+ $("main").innerHTML=byZone.length?gradeHtml+hotHtml+byZone.map(({zone,items:zi})=>`
   <section class="zone" id="zone-${esc(zone.id)}">
    <div class="zone-head"><h2>${esc(zone.name)}</h2><span class="count">${zi.length} 条</span><span class="hint">${esc(zone.hint)}</span></div>
    <div class="grid">${zi.map(card).join("")}</div>
