@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>羊毛情报局 · xiao.abc.sd</title>
-<meta name="description" content="24小时滚动搜集全网羊毛：六大专区分类展示、S/A/B/C分级、绑卡/实名标注、重要羊毛置顶、标记已领取。">
+<meta name="description" content="只展示最近3小时羊毛，24小时滚动搜集：六大专区分类展示、S/A/B/C分级、绑卡/实名标注、重要羊毛置顶、标记已领取。">
 <style>
 :root{--bg:#0f1115;--card:#1a1e27;--card2:#212634;--text:#eef0f6;--muted:#9aa3b2;--accent:#f2c14e;--border:#2a303d;--ok:#a7e8b3;--warn:#ffb3a7}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -86,8 +86,8 @@ section.zone,section.hot{scroll-margin-top:130px}
 <div class="wrap">
 <header>
 <h1>🐑 羊毛<span>情报局</span></h1>
-<div class="sub">24 小时滚动搜集全网羊毛 · 实时更新 · 按专区分好类、按等级排好序</div>
-<div class="sub" id="liveStatus" aria-live="polite">最后更新 --:--:-- · 每秒刷新</div>
+<div class="sub">只展示最近 3 小时羊毛 · 超过 3 小时自动撤下 · 24 小时滚动搜集 · 按专区分好类、按等级排好序</div>
+<div class="sub" id="liveStatus" aria-live="polite">最后更新 --:--:-- · 每秒刷新 · 只展示最近3小时</div>
 <section class="overview" id="overview" aria-label="总览"></section>
 </header>
 
@@ -106,7 +106,7 @@ section.zone,section.hot{scroll-margin-top:130px}
 
 <nav class="zone-nav" id="zoneNav" aria-label="专区导航"></nav>
 <main id="main"><div class="empty">加载中…</div></main>
-<footer>说明：前端每秒自动拉取最新数据（无刷新更新，保留筛选与已领取状态）；后台每 5 分钟抓取一轮（GitHub Actions 定时最短 5 分钟）；数据来自公开线报接口聚合。领取前请到官方页面核对绑卡 / 实名 / 有效期，谨防诈骗，不要向陌生人提供验证码与密码。</footer>
+<footer>说明：只展示最近 3 小时羊毛（按条目发布时间算，超时自动撤下）；前端每秒自动拉取最新数据（无刷新更新，保留筛选与已领取状态）；后台每 5 分钟抓取一轮（GitHub Actions 定时最短 5 分钟）；数据来自公开线报接口聚合。领取前请到官方页面核对绑卡 / 实名 / 有效期，谨防诈骗，不要向陌生人提供验证码与密码。</footer>
 </div>
 <script>
 const ZONES=[
@@ -124,6 +124,12 @@ const $=id=>document.getElementById(id);
 ZONES.forEach(z=>{const o=document.createElement("option");o.value=z.id;o.textContent=z.name;$("zone").appendChild(o);});
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function timeOf(it){const t=Date.parse(it.updatedAt||it.publishedAt||it.time||"");return isNaN(t)?0:t;}
+const WINDOW_MS=3*60*60*1000;                 // 只展示最近 3 小时
+function isRecent(it,now=Date.now()){
+ const t=timeOf(it);
+ return t>0 && t>=now-WINDOW_MS && t<=now+10*60*1000;  // 解析不了/超时/明显未来时间都不展示
+}
+function recentItems(){return items.filter(it=>isRecent(it));}
 function sortItems(list){
  return [...list].sort((a,b)=>
   (GRADE_ORDER[a.grade]??9)-(GRADE_ORDER[b.grade]??9) || timeOf(b)-timeOf(a));
@@ -137,9 +143,10 @@ function fmtTime(it){
  return `${d.getMonth()+1}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 function renderOverview(){
- const c=g=>items.filter(i=>i.grade===g).length;
+ const recent=recentItems();
+ const c=g=>recent.filter(i=>i.grade===g).length;
  $("overview").innerHTML=
-  `<div class="stat"><div class="num">${items.length}</div><div class="lab">羊毛总数</div></div>
+  `<div class="stat"><div class="num">${recent.length}</div><div class="lab">最近3小时羊毛</div></div>
    <div class="stat s clickable" role="button" tabindex="0" title="点击只看 S 级" onclick="goGrade(\'S\')"><div class="num">${c("S")}</div><div class="lab">S 级 · 必薅 · 点击查看</div></div>
    <div class="stat a clickable" role="button" tabindex="0" title="点击只看 A 级" onclick="goGrade(\'A\')"><div class="num">${c("A")}</div><div class="lab">A 级 · 点击查看</div></div>
    <div class="stat b clickable" role="button" tabindex="0" title="点击只看 B 级" onclick="goGrade(\'B\')"><div class="num">${c("B")}</div><div class="lab">B 级 · 点击查看</div></div>
@@ -148,7 +155,7 @@ function renderOverview(){
 }
 function filtered(){
  const g=$("grade").value,z=$("zone").value;
- return items.filter(it=>{
+ return recentItems().filter(it=>{
   if(g&&it.grade!==g)return false;
   if(z&&it.zone!==z)return false;
   if($("noBind").checked&&it.bindCard)return false;
@@ -193,9 +200,10 @@ function render(){
  const list=filtered();
  const byZone=ZONES.map(zone=>({zone,items:sortItems(list.filter(it=>it.zone===zone.id))}))
                    .filter(g=>g.items.length);
- $("resultLine").textContent=list.length===items.length
-  ?`共 ${items.length} 条 · 区内按 S→A→B→C、同级按更新时间新→旧`
-  :`筛选出 ${list.length} / ${items.length} 条 · 仍按专区分区展示`;
+ const recentTotal=recentItems().length;
+ $("resultLine").textContent=list.length===recentTotal
+  ?`最近3小时共 ${recentTotal} 条 · 区内按 S→A→B→C、同级按更新时间新→旧`
+  :`筛选出 ${list.length} / 最近3小时 ${recentTotal} 条 · 仍按专区分区展示`;
  const hot=sortItems(list.filter(it=>it.grade==="S"||it.grade==="A"));
  $("zoneNav").innerHTML=(hot.length?`<a href="#hot">🔥 重要羊毛 <b>${hot.length}</b></a>`:"")+byZone.map(({zone,items:zi})=>
   `<a href="#zone-${esc(zone.id)}">${esc(zone.name)} <b>${zi.length}</b></a>`).join("");
@@ -215,7 +223,7 @@ function render(){
    <div class="zone-head"><h2>${esc(zone.name)}</h2><span class="count">${zi.length} 条</span><span class="hint">${esc(zone.hint)}</span></div>
    <div class="grid">${zi.map(card).join("")}</div>
   </section>`).join("")
-  :'<div class="empty">没有符合条件的羊毛 😢<br>放宽筛选试试。</div>';
+  :'<div class="empty">最近 3 小时暂无符合条件的羊毛 😢<br>放宽筛选，或等下一轮抓取。</div>';
  document.querySelectorAll("button[data-id]").forEach(b=>b.onclick=()=>{
   const id=b.dataset.id;
   claimed.has(id)?claimed.delete(id):claimed.add(id);
@@ -224,10 +232,10 @@ function render(){
  });
 }
 ["grade","zone","noBind","noReal","hideClaimed"].forEach(id=>$(id).addEventListener("input",render));
-let lastDataText="",fetching=false;
+let lastDataText="",fetching=false,lastRecentKey="";
 function stamp(){
  const d=new Date(),p=n=>String(n).padStart(2,"0");
- $("liveStatus").textContent=`最后更新 ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())} · 每秒刷新`;
+ $("liveStatus").textContent=`最后更新 ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())} · 每秒刷新 · 只展示最近3小时`;
 }
 async function loadData(first){
  if(fetching)return; fetching=true;
@@ -236,10 +244,16 @@ async function loadData(first){
   if(!r.ok)throw new Error(r.status);
   const text=await r.text();
   stamp();
-  if(text!==lastDataText){           // 有新数据才重绘，无变化不动页面
+  const dataChanged=text!==lastDataText;
+  if(dataChanged){
    lastDataText=text;
    const d=JSON.parse(text);
    items=d.items||[];updatedAt=d.updatedAt||"";note=d.note||"";
+  }
+  // 每秒复查 3 小时窗口：数据没变但有条目刚超时，也要撤下重绘
+  const recentKey=recentItems().map(i=>i.id).join(",");
+  if(dataChanged||recentKey!==lastRecentKey){
+   lastRecentKey=recentKey;
    const y=window.scrollY;            // 保留滚动位置，筛选/已领取状态本就在控件与 localStorage 里
    render();
    if(!first)window.scrollTo(0,y);
