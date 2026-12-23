@@ -1,22 +1,7 @@
 {
-  "updatedAt": "2026-12-24 00:52 北京时间",
-  "note": "只展示最近3小时 · 本轮 56 条 · 来源：羊毛雷达公开接口/V2EX 官方接口，领取前以活动页为准",
+  "updatedAt": "2026-12-24 01:29 北京时间",
+  "note": "只展示最近3小时 · 本轮 52 条 · 来源：羊毛雷达公开接口/V2EX 官方接口，领取前以活动页为准",
   "items": [
-    {
-      "id": "c0da036c2222",
-      "zone": "other-limited",
-      "grade": "S",
-      "title": "超市6-5券 领奍中心-滑动进“大额补贴”-刷限时奍 嘉士利果乐果香",
-      "desc": "",
-      "platform": "0818团",
-      "bindCard": false,
-      "realName": false,
-      "expires": "",
-      "source": "羊毛雷达·0818团",
-      "url": "http://www.0818tuan.com/xbhd/2791254.html",
-      "example": false,
-      "updatedAt": "2026-12-23T22:14:00+08:00"
-    },
     {
       "id": "fd11cd2f6db8",
       "zone": "shop-food",
@@ -783,36 +768,6 @@
       "updatedAt": "2026-12-23T22:48:00+08:00"
     },
     {
-      "id": "e7864f540273",
-      "zone": "other-limited",
-      "grade": "B",
-      "title": "下拉详情页进入秒刹 徐福记糕沙琪玛436g整箱 饭3虹包，2猫卡，3.3一",
-      "desc": "",
-      "platform": "0818团",
-      "bindCard": false,
-      "realName": false,
-      "expires": "",
-      "source": "羊毛雷达·0818团",
-      "url": "http://www.0818tuan.com/xbhd/2791255.html",
-      "example": false,
-      "updatedAt": "2026-12-23T22:19:00+08:00"
-    },
-    {
-      "id": "7a27a781282b",
-      "zone": "other-limited",
-      "grade": "B",
-      "title": "伊利奶粉礼盒发車 伊利 高钙低脂奶粉750g*2罐 89元Plus仅83",
-      "desc": "",
-      "platform": "0818团",
-      "bindCard": false,
-      "realName": false,
-      "expires": "",
-      "source": "羊毛雷达·0818团",
-      "url": "http://www.0818tuan.com/xbhd/2791253.html",
-      "example": false,
-      "updatedAt": "2026-12-23T22:13:00+08:00"
-    },
-    {
       "id": "d4c28546ed8d",
       "zone": "other-limited",
       "grade": "C",
@@ -826,21 +781,6 @@
       "url": "http://www.0818tuan.com/xbhd/2791264.html",
       "example": false,
       "updatedAt": "2026-12-23T23:32:00+08:00"
-    },
-    {
-      "id": "f51e16638634",
-      "zone": "pay-bank",
-      "grade": "C",
-      "title": "支付宝 银行卡 大水",
-      "desc": "",
-      "platform": "0818团",
-      "bindCard": true,
-      "realName": false,
-      "expires": "",
-      "source": "羊毛雷达·0818团",
-      "url": "http://www.0818tuan.com/xbhd/2791252.html",
-      "example": false,
-      "updatedAt": "2026-12-23T22:10:00+08:00"
     }
   ]
 }
