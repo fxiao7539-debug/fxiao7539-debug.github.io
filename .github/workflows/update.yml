@@ -1,0 +1,28 @@
+name: 每小时更新羊毛数据
+on:
+  schedule:
+    # 每小时一轮，24 小时滚动搜集（UTC 整点 = 北京时间整点，分钟偏移相同）
+    - cron: "7 * * * *"
+  workflow_dispatch: {}
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 抓取并更新 data.json（失败保留旧数据）
+        env:
+          SEARCH_API_KEY: ${{ secrets.SEARCH_API_KEY }}
+          SEARCH_API_URL: ${{ secrets.SEARCH_API_URL }}
+        run: python3 scripts/fetch.py
+      - name: 有变化才提交
+        run: |
+          git config user.name "yangmao-bot"
+          git config user.email "actions@github.com"
+          git add data.json
+          git diff --cached --quiet || git commit -m "chore: 每小时羊毛数据更新"
+          git push
