@@ -86,7 +86,8 @@ section.zone,section.hot{scroll-margin-top:130px}
 <div class="wrap">
 <header>
 <h1>🐑 羊毛<span>情报局</span></h1>
-<div class="sub">24 小时滚动搜集全网羊毛 · 每小时更新一轮 · 按专区分好类、按等级排好序</div>
+<div class="sub">24 小时滚动搜集全网羊毛 · 实时更新 · 按专区分好类、按等级排好序</div>
+<div class="sub" id="liveStatus" aria-live="polite">最后更新 --:--:-- · 每秒刷新</div>
 <section class="overview" id="overview" aria-label="总览"></section>
 </header>
 
@@ -105,7 +106,7 @@ section.zone,section.hot{scroll-margin-top:130px}
 
 <nav class="zone-nav" id="zoneNav" aria-label="专区导航"></nav>
 <main id="main"><div class="empty">加载中…</div></main>
-<footer>说明：数据由自动抓取脚本每小时更新；数据来自公开线报接口聚合。领取前请到官方页面核对绑卡 / 实名 / 有效期，谨防诈骗，不要向陌生人提供验证码与密码。</footer>
+<footer>说明：前端每秒自动拉取最新数据（无刷新更新，保留筛选与已领取状态）；后台每 5 分钟抓取一轮（GitHub Actions 定时最短 5 分钟）；数据来自公开线报接口聚合。领取前请到官方页面核对绑卡 / 实名 / 有效期，谨防诈骗，不要向陌生人提供验证码与密码。</footer>
 </div>
 <script>
 const ZONES=[
@@ -223,10 +224,33 @@ function render(){
  });
 }
 ["grade","zone","noBind","noReal","hideClaimed"].forEach(id=>$(id).addEventListener("input",render));
-fetch("data.json").then(r=>{if(!r.ok)throw new Error(r.status);return r.json();}).then(d=>{
- items=d.items||[];updatedAt=d.updatedAt||"";note=d.note||"";
- render();
-}).catch(()=>{$("main").innerHTML='<div class="empty">data.json 加载失败，请确认与 index.html 同目录部署。</div>';});
+let lastDataText="",fetching=false;
+function stamp(){
+ const d=new Date(),p=n=>String(n).padStart(2,"0");
+ $("liveStatus").textContent=`最后更新 ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())} · 每秒刷新`;
+}
+async function loadData(first){
+ if(fetching)return; fetching=true;
+ try{
+  const r=await fetch("data.json?t="+Date.now(),{cache:"no-store"});
+  if(!r.ok)throw new Error(r.status);
+  const text=await r.text();
+  stamp();
+  if(text!==lastDataText){           // 有新数据才重绘，无变化不动页面
+   lastDataText=text;
+   const d=JSON.parse(text);
+   items=d.items||[];updatedAt=d.updatedAt||"";note=d.note||"";
+   const y=window.scrollY;            // 保留滚动位置，筛选/已领取状态本就在控件与 localStorage 里
+   render();
+   if(!first)window.scrollTo(0,y);
+  }
+ }catch(e){
+  if(first)$("main").innerHTML='<div class="empty">data.json 加载失败，请确认与 index.html 同目录部署。</div>';
+  // 后续每秒重试失败时保留现有列表，不清空
+ }finally{fetching=false;}
+}
+loadData(true);
+setInterval(()=>loadData(false),1000);   // 每秒刷新一次
 </script>
 </body>
 </html>
