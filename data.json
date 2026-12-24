@@ -1,6 +1,6 @@
 {
-  "updatedAt": "2026-12-24 07:28 北京时间",
-  "note": "只展示最近3小时 · 本轮 21 条 · 来源：羊毛雷达公开接口/V2EX 官方接口，领取前以活动页为准",
+  "updatedAt": "2026-12-24 08:02 北京时间",
+  "note": "只展示最近3小时 · 本轮 20 条 · 来源：羊毛雷达公开接口/V2EX 官方接口，领取前以活动页为准",
   "items": [
     {
       "id": "6b845235047f",
@@ -301,21 +301,6 @@
       "url": "https://new.xianbao.fun/haodan/7858720.html",
       "example": false,
       "updatedAt": "2026-12-24T05:15:01+08:00"
-    },
-    {
-      "id": "5db9c4c691cc",
-      "zone": "other-limited",
-      "grade": "B",
-      "title": "吉林联通八折有水",
-      "desc": "",
-      "platform": "0818团",
-      "bindCard": false,
-      "realName": false,
-      "expires": "",
-      "source": "羊毛雷达·0818团",
-      "url": "http://www.0818tuan.com/xbhd/2791307.html",
-      "example": false,
-      "updatedAt": "2026-12-24T04:34:00+08:00"
     }
   ]
 }
