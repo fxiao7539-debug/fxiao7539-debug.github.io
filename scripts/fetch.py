@@ -88,6 +88,7 @@ ICB = "http://icb.qd.je/api.php?action=deals&limit=40"
 SOURCES_RSS = []  # 同源 RSS 与 JSON 重复，实测 JSON 字段更全（价格/分类/发布时间），故只用 JSON
 # 公开 JSON 来源（type: icb=羊毛雷达 deals 接口 / v2ex=V2EX 官方节点接口）
 SOURCES_WEB = [
+    {"name": "线报酷·最新流", "type": "xianbao", "url": "https://new.xianbao.fun/api/v1/feed"},
     {"name": "羊毛雷达·银行支付", "type": "icb", "url": ICB + "&cat=bank", "zone": "pay-bank"},
     {"name": "羊毛雷达·会员影音", "type": "icb", "url": ICB + "&cat=vip", "zone": "media-member"},
     {"name": "羊毛雷达·全部线报", "type": "icb", "url": ICB.replace("limit=40", "limit=60")},
@@ -220,6 +221,43 @@ def fetch_json(src):
                 items.append(item)
     return items
 
+def fetch_xianbao(src):
+    """线报酷官方开放接口：feed 最新20条，逐条详情抽直达链接，无则丢弃。"""
+    req = urllib.request.Request(src["url"], headers={"User-Agent": "yangmao-qingbaoju/1.0"})
+    with urllib.request.urlopen(req, timeout=25) as r:
+        data = json.load(r)
+    items = []
+    for it in (data.get("data") or {}).get("items", []):
+        if not it.get("title") or not is_recent(parse_time(it.get("published_text") or it.get("published_at"))):
+            continue
+        direct = ""
+        try:
+            areq = urllib.request.Request(f"https://new.xianbao.fun/api/v1/article?id={it['id']}",
+                                          headers={"User-Agent": "yangmao-qingbaoju/1.0"})
+            with urllib.request.urlopen(areq, timeout=20) as r:
+                art = (json.load(r).get("data") or {}).get("article") or {}
+            content = art.get("content") or art.get("excerpt") or ""
+            for u in re.findall(r"https?://[A-Za-z0-9\-._~:/?#@!$&()*+,;=%]+", content):
+                u = u.rstrip(".,;")
+                if "xianbao.fun" not in u and valid_url(u):
+                    direct = u; break
+        except Exception:
+            continue
+        if not direct:
+            continue  # 抓不到直达链接丢弃
+        cat = (it.get("category") or {}).get("name", "")
+        desc = it.get("content") or ""
+        if it.get("price") is not None:
+            desc = f"价格 {it['price']} 元。" + desc
+        zone = guess_zone(it["title"] + " " + desc + " " + cat,
+                          "shop-food" if any(k in cat for k in ("京东","淘宝","拼多多","好单","食品","服饰")) else "other-limited")
+        item = make_item(it["title"], desc, direct, "线报酷", zone,
+                         it.get("published_text") or it.get("published_at"),
+                         platform=cat.split("-")[-1] if cat else "线报酷")
+        if item:
+            items.append(item)
+    return items
+
 def fetch_search_api():
     """搜索 API 预留接口：无密钥直接跳过，不伪造。"""
     key, url = os.environ.get("SEARCH_API_KEY"), os.environ.get("SEARCH_API_URL")
@@ -250,7 +288,7 @@ def main():
             errors.append(f"RSS {src.get('name')}: {e}")
     for src in SOURCES_WEB:
         try:
-            got = fetch_json(src)
+            got = fetch_xianbao(src) if src["type"] == "xianbao" else fetch_json(src)
             print(f"{src['name']}: {len(got)} 条（最近3小时内）")
             collected += got; ok_sources += 1
         except Exception as e:
@@ -259,11 +297,20 @@ def main():
         collected += fetch_search_api()
     except Exception as e:
         errors.append(f"搜索API: {e}")
+    # 并入上一轮仍在3小时内的条目（线报酷feed只给最新20条，靠累积覆盖3小时）
+    try:
+        with open(DATA, encoding="utf-8") as f:
+            for old in json.load(f).get("items", []):
+                if is_recent(parse_time(old.get("updatedAt"))) and valid_url(old.get("url","")):
+                    collected.append(old)
+    except Exception:
+        pass
     # 去重
     seen, items = set(), []
     for it in collected:
-        if it["id"] not in seen:
-            seen.add(it["id"]); items.append(it)
+        key = it["title"].strip()
+        if key not in seen:
+            seen.add(key); items.append(it)
     # 再过滤一遍（抓取到写入之间也可能跨过 3 小时线）
     items = [it for it in items if is_recent(parse_time(it.get("updatedAt")))]
     if not items and not ok_sources:
@@ -282,10 +329,11 @@ def main():
     items.sort(key=lambda x: x.get("updatedAt", ""), reverse=True)
     items.sort(key=lambda x: order.get(x["grade"], 9))
     payload = {"updatedAt": datetime.now(CST).strftime("%Y-%m-%d %H:%M 北京时间"),
-               "note": f"只展示最近3小时 · 本轮 {len(items)} 条 · 来源：羊毛雷达公开接口/V2EX 官方接口，领取前以活动页为准",
+               "note": f"只展示最近3小时 · 本轮 {len(items)} 条 · 来源：线报酷官方接口/羊毛雷达公开接口/V2EX 官方接口，领取前以活动页为准",
                "items": items}
     with open(DATA, "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, indent=2)
+    for e in errors: print("来源失败:", e)
     print(f"已更新 data.json：{len(items)} 条（只含最近3小时）")
     return 0
 
